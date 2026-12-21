@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不用先知道你對什麼過敏，也能查出你的過敏地圖？｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="讓 IgE 抗體自己招供認得什麼。盲點：422 人僅 42 人產出可用圖案，未上市、無診斷準確度。">
+<meta property="og:title" content="不用先知道你對什麼過敏，也能查出你的過敏地圖？">
+<meta property="og:description" content="讓 IgE 抗體自己招供認得什麼。盲點：422 人僅 42 人產出可用圖案，未上市、無診斷準確度。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/allermap/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">生物學</span>
+<h1>不用先知道你對什麼過敏，也能查出你的過敏地圖？</h1><div class="tag">2026-12-21</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>不用先知道你對什麼過敏，也能查出你的過敏地圖？</p>
+<p>這句話要先收回一半：方法被證明可行，但還不是你能去做的檢測，而且這批 422 人中 380 人未產出可用圖案。</p>
+<p>先說問題。現行過敏診斷與治療的精確度，長期被粗製過敏原萃取物限制：同一種過敏原，不同來源、不同批次，成分可以差很多。檢測問的是「你對這一包混合物有沒有反應」，而不是「你的抗體到底認得哪一段序列」。</p>
+<p>12 月 20 日刊登在《Nature Communications》的 AllerMap 把順序倒過來。研究團隊先用 IgE 專一的 aptamer 從血清富集 IgE——這一步本身就不容易，因為血清裡 IgE 的量比 IgG 低約五個數量級。接著讓富集出的 IgE 去篩噬菌體展示的隨機胜肽庫（biopanning），被抓住的胜肽經定序與計算分析，拼出胺基酸層級的結合圖案（motif）。圖案再去比對含 5,435 個蛋白序列的過敏原參考庫，提名候選過敏原蛋白。整個流程不需要事先知道致敏過敏原是什麼。</p>
+<p>驗證不是只靠演算法。團隊先用四個已知表位的單株 IgE 標準品校準平台，其中兩個針對花生主要過敏原 Ara h 2 的抗體，獨立收斂到同一個五殘基核心序列 DPYSP，這段序列在 Ara h 2 上重複出現三次。接著用丙胺酸掃描逐點突變加蛋白微陣列，確認圖案中每個位置的貢獻與實際結合強度對得上。合成的表位胜肽還能在人類 LAD2 肥大細胞實驗中觸發或阻斷 IgE 驅動的脫顆粒與組織胺釋放，顯示這些圖案不只是序列遊戲，而是能連到功能反應的試劑。</p>
+<p>規模上，團隊分析了河南（167 人）、上海（85 人）、廣州（170 人）三個臨床中心共 422 名過敏者，涵蓋兒童與成人、不同致敏史，看到個人獨有的圖案，也看到跨地區重複出現的圖案。另有一個 10 人的蒿屬花粉過敏小隊列，用來示範如何為新興花粉來源提名候選蛋白。</p>
+<p>盲點必須講清楚，而且不只一個。第一，產出率低：422 份血清只有 42 份（10.0%）產出可保留的結合圖案，共 50 個圖案；作者自己承認，找不到單一臨床變數能預測誰會成功，可能與多株抗體訊號分散、表位豐度低、構象型辨認等因素有關。第二，現行流程需要約 500 μL 血清，且無法直接完整描繪構象型表位。第三，「提名候選蛋白」不等於確認過敏原：序列比對、臨床致敏資料與表面結構只能支持優先排序，仍需正交的生物學驗證；論文也沒有報告與臨床診斷金標準對照的敏感度、特異度。第四，利益關係要明說：通訊作者 Sheng-ce Tao 是 AbCode Biotechnology 的創辦人，該公司三名作者也在作者名單中；Tao 與另外四名作者是中國專利申請案 202611550120.8 的發明人，涵蓋人類 IgE 結合表位高通量測繪方法與試劑盒。這些都在論文中揭露，但讀者應該知道，這同時是一篇平台論文與一門生意的前哨。</p>
+<p>所以誠實版結論是：不用先知道過敏原、讓抗體自己招供，這條路被證明走得通，而且能走到胺基酸解析度。但它現在是研究平台，不是檢測產品；這批隊列多數人的地圖還畫不出來。等產出率與臨床驗證補上，這句爆點才算完全成立。</p>
+<p>來源：Du, W.-j. et al. AllerMap enables allergen-independent, epitope-resolved IgE profiling and candidate allergen nomination at population scale. Nature Communications, published 20 December 2026, DOI <a href="https://doi.org/10.1038/s41467-026-80748-6">10.1038/s41467-026-80748-6</a></p>
+<h2>一手來源</h2>
+<ul><li>Du, W.-j., Wang, C., Sha, Z.-g. et al. AllerMap enables allergen-independent, epitope-resolved IgE profiling and candidate allergen nomination at population scale. Nature Communications (2026). DOI <a href="https://doi.org/10.1038/s41467-026-80748-6.">10.1038/s41467-026-80748-6.</a> <a href="https://www.nature.com/articles/s41467-026-80748-6">https://www.nature.com/articles/s41467-026-80748-6</a></li><li>日期分開記錄：Received 2026-04-01；Accepted 2026-11-26；Published（Article in Press 早期版）2026-12-20。事件即論文發表，無更早的公告日被當成新聞日。</li><li>查證要點（全文 PDF 核對）：422 名過敏者，河南 167／上海 85／廣州 170，兒童與成人、致敏史多樣；僅 42/422（10.0%）血清產出可保留 motif，共 50 個；IgE 專一 aptamer 富集＋噬菌體隨機胜肽庫 biopanning；motif 比對 5,435 個過敏原相關蛋白序列提名候選蛋白；四個表位已知單株 IgE 標準品校準，Ara h 2 兩抗體收斂 DPYSP（三重複）；丙胺酸掃描＋蛋白微陣列驗證殘基貢獻；合成胜肽於人類 LAD2 肥大細胞調節脫顆粒／組織胺釋放；蒿屬花粉 10 人小隊列示範候選提名；需約 500 μL 血清；構象型表位無法直接完整描繪；利益揭露如盲點節所列。</li><li>對雷達摘要的修正：雷達寫「跨臨床中心驗證／population scale」易誤讀為臨床驗證完成；實際是三中心過敏者隊列的 profiling，且僅約一成產出 motif，無診斷準確度驗證。雷達其餘敘述（aptamer 富集、隨機胜肽庫、未上市、專利／公司利益）經全文核對無誤。</li></ul></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>

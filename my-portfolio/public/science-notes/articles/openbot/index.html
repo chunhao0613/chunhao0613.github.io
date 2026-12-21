@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>免費的 AI 同事！但..真的免費嗎？｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="OpenBot 模板免費，但背後的大腦要付費授權。免費的門面，收費的大腦。">
+<meta property="og:title" content="免費的 AI 同事！但..真的免費嗎？">
+<meta property="og:description" content="OpenBot 模板免費，但背後的大腦要付費授權。免費的門面，收費的大腦。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/openbot/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">AI／開源</span>
+<h1>免費的 AI 同事！但..真的免費嗎？</h1><div class="tag">2026-12-21</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>免費的 AI 同事！但..真的免費嗎？我今天查了 OpenBot 的一手文件，結論先說：它賣的不是免費，是掌控權。</p>
+<p>OpenBot 是 CopilotKit 推出的模組化 AI 同事工作區，應用模板以 MIT 授權開源，可以 fork、修改、白牌。文件宣稱每個 Bot 有自己的電腦與瀏覽器，團隊版有公司登入、工具權限、核准流程與審計紀錄；模型可以自己選，OpenAI、Claude、Gemini，或透過 OpenAI 相容端點接開源模型；既有的 agent 也能透過 AG-UI 協定接入，不必綁單一框架。這些功能我沒有實測，屬於文件宣稱。</p>
+<p>跟付費封閉方案的差別在三件事：資料放在自己的基礎設施、模型可以換、介面可以改。個人使用有桌面 App，團隊可以把 Helm chart 部署到自己的 Kubernetes。原始碼版的需求我驗證過：Docker、Bun 1.4 以上、CopilotKit 帳號，以及一組模型金鑰。</p>
+<p>盲點有兩個。第一，授權結構：開源的是模板，負責記憶、學習與治理的 CopilotKit Intelligence 是另外授權的。本機個人使用有免費授權，Kubernetes 評估有試用授權，但正式 production 環境需要付費授權。第二，總成本：模型 token 費、伺服器、維運都回到自己身上；文件寫明評估安裝約需 3.15 vCPU，而且共享電腦模式下 Bot 之間可能讀到彼此檔案，只適合概念驗證，正式給人用要改 sandbox 模式。</p>
+<p>所以我的判斷是：如果你在意資料主權、想自己選模型，OpenBot 值得認真評估；如果你的動機只是省下訂閱費，先把模型費、主機費和維運時間算完，再決定。免費的門面，收費的大腦，這句話就是它的商業模式。</p>
+<h2>一手來源</h2>
+<ul><li>GitHub repo：<a href="https://github.com/CopilotKit/openbot">https://github.com/CopilotKit/openbot</a> （MIT 授權、建立日期 2026-08-17）</li><li>README 原文：<a href="https://raw.githubusercontent.com/CopilotKit/OpenBot/main/README.md">https://raw.githubusercontent.com/CopilotKit/OpenBot/main/README.md</a> （2026-12-18 讀取，含授權表、K8s 部署、原始碼需求）</li></ul></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>

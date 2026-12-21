@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepSeek 把每天逾 100 兆 token 背後的儲存系統開源了｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="3FS vnext 分支 MIT 開源。盲點：逾 100 兆 token 等數字全是 DeepSeek 自報，無第三方驗證。">
+<meta property="og:title" content="DeepSeek 把每天逾 100 兆 token 背後的儲存系統開源了">
+<meta property="og:description" content="3FS vnext 分支 MIT 開源。盲點：逾 100 兆 token 等數字全是 DeepSeek 自報，無第三方驗證。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/deepseek-3fs/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">AI／開源</span>
+<h1>DeepSeek 把每天逾 100 兆 token 背後的儲存系統開源了</h1><div class="tag">2026-12-21</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>DeepSeek 把每天逾 100 兆 token 背後的儲存系統開源了——但數字是他們自己報的。</p>
+<p>這句話要先修正兩處。第一，3FS（Fire-Flyer File System）不是第一次開源，舊版早已公開；這次新公開的是 vnext 分支，GitHub 上的論文檔案 commit 紀錄為 2026 年 12 月 18 日，媒體多在 12 月 19 日報導。第二，「每天逾 100 兆 token」是 DeepSeek 在隨附系統論文中自報的訓練加推論叢集總量，連同約 1 EiB（約 115 萬 TB）的總儲存量，都是內部數字，沒有第三方複現或審計。標題的爆點成立，但證據等級要標清楚。</p>
+<p>vnext 相對 main 分支新增兩件事。第一是 erasure coding 支援：論文自報生產環境的 KV cache chunk 用 10+2 配置，10 份資料片段加 2 份校驗片段，磁碟使用率維持在 95% 以上。比起存三份完整副本，這種做法用約兩成的額外空間換取容錯，代價是片段遺失時要讀回其他片段重建。第二是專用 KVCache client：過去 KV cache 被當普通檔案存，現在 client 直接透過 chunk API 存取儲存服務，不再繞檔案抽象層。</p>
+<p>為什麼 KV cache 值得一整套系統？它存的是模型處理過的 token 的 key 與 value 向量，命中就能省下重算。DeepSeek 自報，他們用一個專用的 300 節點 3FS 叢集存約 100 PiB 的 KV cache 在 SSD 上，而不是放在昂貴的 DRAM 裡；一週平均命中率約 95.0%（DeepSeek-V4-Flash）與 97.6%（DeepSeek-V4-Pro），快取存活時間 API 流量至少約 2.7 天、聊天機器人流量至少約 7.7 天。README 自報該叢集一天平均聚合讀取頻寬 6.3 TiB/s、峰值 10.8 TiB/s，每次請求讀取延遲中位數 14.7 毫秒。這些數字如果屬實，代表「把記憶搬到 SSD」在他們的規模下成立；但請注意「如果屬實」——目前只有他們自己的量測。</p>
+<p>盲點必須講清楚。第一，全部效能與規模數字都是 DeepSeek 內部生產量測，外界無法驗證叢集設定、流量組成與量測方法，命中率也高度依賴他們自己的使用者行為，換一個工作負載就可能完全不同。第二，這不是隨插即用的產品：系統設計前提是現代 SSD、RDMA 網路與 FoundationDB 支撐的 metadata 服務；光是從原始碼完整建置，README 就建議準備約 32 GiB 記憶體與 60 GiB 磁碟空間，目標主機還需要 SSE4.2 與 AVX2（x86_64）或 ARMv8-A 加 LSE（ARM64）。第三，授權確實是 MIT，程式碼可以自由使用；但「程式碼免費」不等於「跑起來便宜」，300 節點的 SSD 與 RDMA 網路才是真正的帳單。</p>
+<p>所以誠實版結論是：DeepSeek 公開的不是一個便宜方案，而是一張在極端規模下被他們自己跑在生產環境的藍圖，連同通常不會公開的生產數字。對做 AI 基礎設施的人，這些數字本身就是可以拿來對照、質疑與複現的起點；判斷門檻也先說：若你的 KV cache 還放得進記憶體，這套設計與你無關；當快取大到必須落 SSD、又捨不得重算時，這些自報數字才值得拿來對照。對其他人，它證明了一件事——AI 的成本戰爭，有一半打在沒人看見的儲存層。</p>
+<p>來源：GitHub deepseek-ai/3FS vnext 分支 README、LICENSE 與 docs/3fs_paper.pdf，<a href="https://github.com/deepseek-ai/3FS/tree/vnext">https://github.com/deepseek-ai/3FS/tree/vnext</a></p>
+<h2>一手來源</h2>
+<ul><li>GitHub deepseek-ai/3FS vnext 分支 README：<a href="https://github.com/deepseek-ai/3FS/tree/vnext（2026-12-21">https://github.com/deepseek-ai/3FS/tree/vnext（2026-12-21</a> 查證）。核對要點：vnext 相對 main 新增 erasure coding 與專用 KVCache client（chunk API 直連，不再當普通檔案）；現代 SSD＋RDMA 設計；FoundationDB 支撐 metadata；300 節點專用叢集存約 100 PiB KVCache，自報平均讀取 6.3 TiB/s、峰值 10.8 TiB/s、寫入平均 530 GiB/s、峰值 858 GiB/s、讀取延遲中位數 14.7 ms；命中率一週平均約 95.0%（V4-Flash）與 97.6%（V4-Pro），TTL 至少 2.7 天（API）與 7.7 天（chatbot）；240 節點叢集節點規格與頻寬為另一組數字；建置約需 32 GiB RAM、60 GiB 磁碟；主機需 SSE4.2＋AVX2 或 ARMv8-A＋LSE。</li><li>LICENSE 檔案：<a href="https://github.com/deepseek-ai/3FS/blob/vnext/LICENSE，MIT">https://github.com/deepseek-ai/3FS/blob/vnext/LICENSE，MIT</a> License 原文核對無誤。</li><li>系統論文 docs/3fs_paper.pdf：<a href="https://github.com/deepseek-ai/3FS/blob/vnext/docs/3fs_paper.pdf；GitHub">https://github.com/deepseek-ai/3FS/blob/vnext/docs/3fs_paper.pdf；GitHub</a> commit 紀錄顯示論文檔案於 2026-12-18 進入 vnext 分支（initial commit aa790ac）。論文自報數字（逾 100 兆 token/天、約 1 EiB、10+2 erasure coding、磁碟使用率逾 95%）經多家 2026-12-19 報導交叉核對一致，但 PDF 全文未能以文字形式直接擷取，頁數（雷達稱 15 頁）未獨立核實，文案中未引用頁數。</li><li>日期修正：雷達摘要稱「2026-12-19 發布」；GitHub 一手紀錄顯示 vnext 論文 commit 為 2026-12-18，12-19 為媒體報導日。文案已依此修正。</li><li>說法修正：雷達標題「把儲存系統開源了」易誤讀為首次開源；實際 3FS 先前版本已開源，本次為 vnext 分支。文案已在三個平台版本中明說。</li></ul></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>
