@@ -5,7 +5,7 @@
 
 sections:
   - id: about
-    menu: 關於我
+    menu: About
     icon: user
     blocks:
       - block: hero
@@ -17,8 +17,9 @@ sections:
         role: 軟體開發者 / MCU-CSIE
         intro: 我對開發一直保持好奇，也習慣把想法做成能驗證的成果。擅長把複雜技術整理成好閱讀的架構與交接文件，包含嚴謹的 SRS 與系統分析。技術範圍從 AI RAG 應用到區塊鏈智慧家居，持續把點子落地成能解決真實問題的方案。
         buttons:
-          - { label: 查看個人專案, href: "#projects", style: primary }
-          - { label: 聯絡我, href: "#contact", style: ghost }
+          - { label: View Projects, href: "#projects", style: primary }
+          - { label: Blog, href: "https://chunhao0613.github.io/science-notes/", style: ghost }
+          - { label: Contact, href: "#contact", style: ghost }
         terminal:
           command: cat profile.json
           commandTone: emerald
@@ -34,15 +35,15 @@ sections:
             mindset: [Curiosity, Innovation]
 
   - id: projects
-    menu: 個人專案
+    menu: Projects
     icon: code
-    title: 個人專案
+    title: Projects
     blocks:
       - block: featured
         project: ezicut
-        eyebrow: 精選專案
+        eyebrow: Featured Project
       - block: steps
-        title: 我和 AI 的協作方式
+        title: How I Work with AI
         intro: AI 寫程式很快，但也會很有自信地寫錯。我的角色是把模糊的目標變成可驗證的範圍，並設計出有標準答案的測試，讓結果自己證明對錯。
         items:
           - { title: 定義限制, desc: 先決定不能妥協的原則（本機處理、免費、無浮水印），之後每個技術選擇都拿它來判斷。 }
@@ -52,25 +53,47 @@ sections:
           - { title: 追到根因, desc: 不接受「已知限制」。變速變調就自己實作 WSOLA；匯出全黑就讀回影格查像素，找到 1×1 圖層的真正原因。 }
           - { title: 回到使用者, desc: 定期以新使用者身分走一遍流程，把「不好用」變成具體、可排序的問題清單。 }
       - block: projects
-        title: 其他專案
+        title: More Projects
         intro: 每個專案都標出「我負責的部分」：程式碼由 AI 協作產出，我負責拆需求、定規格、做架構與技術選型，並寫交接文件讓工作能被接手。
 
-  - id: blog
-    menu: 技術筆記
+  - id: articles
+    menu: Articles
     icon: book
     blocks:
       - block: posts
-        title: 技術筆記
+        title: Articles
         intro: 除了寫程式，我也會把踩坑過程和學習心得記下來。這不只幫我整理思路，也希望能讓遇到同樣問題的人少走一點彎路。
 
+  - id: blog
+    menu: Blog
+    icon: arrow
+    title: Blog
+    blocks:
+      - block: steps
+        intro: 科技、物理、生物的最新研究，每篇查到一手來源，再找出報導沒說的盲點。
+        items:
+          - { title: Technology, desc: AI 與軟體系統的新進展，數字先分清自報與第三方量測。 }
+          - { title: Physics, desc: 從論文與實驗條件讀起，不把標題當結論。 }
+          - { title: Biology, desc: 機制、樣本與對照組先看清楚，再談應用。 }
+      - block: contact
+        title: Read the Blog
+        text: 完整文章、來源與盲點分析都在 Blog。
+        buttons:
+          - { label: Read Blog, href: "https://chunhao0613.github.io/science-notes/", icon: book, style: primary }
+          - { label: Instagram, href: "https://www.instagram.com/im_hugo.613/", style: chip }
+          - { label: Threads, href: "https://www.threads.com/@im_hugo.613", style: chip }
+
   - id: contact
-    menu: 聯絡資訊
+    menu: Contact
     icon: mail
     blocks:
       - block: contact
         title: 準備好聊聊了嗎？
         text: 我目前正在尋找前端工程師的全職機會。如果你覺得我的經歷和技能符合團隊需求，歡迎直接用 Email 找我聊聊。
         buttons:
-          - { label: 發送 Email, href: "https://mail.google.com/mail/?view=cm&fs=1&to=chunhao0613@gmail.com", icon: mail, style: primary }
-          - { label: GitHub, href: "https://github.com/chunhao0613", icon: github, style: chip, title: 前往 GitHub 個人頁面 }
+          - { label: Email, href: "https://mail.google.com/mail/?view=cm&fs=1&to=chunhao0613@gmail.com", icon: mail, style: primary }
+          - { label: GitHub, href: "https://github.com/chunhao0613", icon: github, style: chip, title: GitHub Profile }
+          - { label: Blog, href: "https://chunhao0613.github.io/science-notes/", icon: book, style: chip }
+          - { label: Instagram, href: "https://www.instagram.com/im_hugo.613/", style: chip }
+          - { label: Threads, href: "https://www.threads.com/@im_hugo.613", style: chip }
 ---

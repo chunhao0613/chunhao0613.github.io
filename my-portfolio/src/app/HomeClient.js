@@ -143,11 +143,11 @@ export function HomeClient({ home, projects, posts }) {
   const sidebarCloseTimerRef = useRef(null);
   const scrollProgressRef = useRef(null);
 
-  const [menuRadius, setMenuRadius] = useState(120);
+  const [menuRadius, setMenuRadius] = useState(152);
 
   useEffect(() => {
     const handleResize = () => {
-      setMenuRadius(window.innerWidth < 768 ? 112 : 120); // 4 顆 56px 按鈕排在 90° 弧上，半徑至少要 ~110 才不會重疊
+      setMenuRadius(window.innerWidth < 768 ? 144 : 152); // 5 顆 56px 按鈕排在 90° 弧上，半徑至少要 ~144 才不會重疊
     };
     handleResize();
     window.addEventListener("resize", handleResize);

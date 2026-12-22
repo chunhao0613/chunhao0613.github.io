@@ -49,7 +49,10 @@ export default function RootLayout({ children }) {
     url: "https://chunhao0613.github.io",
     email: "chunhao0613@gmail.com",
     sameAs: [
-      "https://github.com/chunhao0613"
+      "https://github.com/chunhao0613",
+      "https://chunhao0613.github.io/science-notes/",
+      "https://www.instagram.com/im_hugo.613/",
+      "https://www.threads.com/@im_hugo.613"
     ],
     jobTitle: "Software Engineer",
     description: "軟體開發者。擅長系統架構、AI RAG 應用、IoT 與區塊鏈技術。",
