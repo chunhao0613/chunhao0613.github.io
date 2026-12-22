@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Hugo 的科學盲點筆記</title><link>https://chunhao0613.github.io/science-notes/</link><description>科技、物理、生物深度分析</description><item><title>不用先知道你對什麼過敏，也能查出你的過敏地圖？</title><link>https://chunhao0613.github.io/science-notes/articles/allermap/</link>
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Hugo 的科學盲點筆記</title><link>https://chunhao0613.github.io/science-notes/</link><description>科技、物理、生物深度分析</description><item><title>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型</title><link>https://chunhao0613.github.io/science-notes/articles/frontier-closing/</link>
+<guid>https://chunhao0613.github.io/science-notes/articles/frontier-closing/</guid><pubDate>2026-12-22</pubDate>
+<description>GPT-Ada 先給申請夥伴、Opus 5.6 把 pretraining 轉給舊模型、MITNC 授權回擊。盲點：數字自述、封鎖只擋一小塊、授權效力無判例。</description></item><item><title>不用先知道你對什麼過敏，也能查出你的過敏地圖？</title><link>https://chunhao0613.github.io/science-notes/articles/allermap/</link>
 <guid>https://chunhao0613.github.io/science-notes/articles/allermap/</guid><pubDate>2026-12-21</pubDate>
 <description>讓 IgE 抗體自己招供認得什麼。盲點：422 人僅 42 人產出可用圖案，未上市、無診斷準確度。</description></item><item><title>DeepSeek 把每天逾 100 兆 token 背後的儲存系統開源了</title><link>https://chunhao0613.github.io/science-notes/articles/deepseek-3fs/</link>
 <guid>https://chunhao0613.github.io/science-notes/articles/deepseek-3fs/</guid><pubDate>2026-12-21</pubDate>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="GPT-Ada 先給申請夥伴、Opus 5.6 把 pretraining 轉給舊模型、MITNC 授權回擊。盲點：數字自述、封鎖只擋一小塊、授權效力無判例。">
+<meta property="og:title" content="OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型">
+<meta property="og:description" content="GPT-Ada 先給申請夥伴、Opus 5.6 把 pretraining 轉給舊模型、MITNC 授權回擊。盲點：數字自述、封鎖只擋一小塊、授權效力無判例。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/frontier-closing/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">AI／開源</span>
+<h1>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型</h1><div class="tag">2026-12-22</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型。</p>
+<p>四天內三條線交會：12 月 18 日 Anthropic 宣布封鎖 pretraining（預訓練）研究，12 月 19 日一個 GitHub repo 用授權條款回擊，12 月 21 日 Opus 5.6 上線、OpenAI 同日宣布 GPT-Ada 先透過夥伴計畫 Voyager 提供。兩家機制不同——一家篩選夥伴，一家分類用途——值得放在一起看，但先說準：這是兩個個案，不是「AI 全面關門」。</p>
+<p>【OpenAI：先給申請夥伴】<br>GPT-Ada 是 OpenAI 對外宣稱的最新最強模型，官方依自家 Preparedness Framework 評為資安 Critical、生物與化學及 AI 自我改進 High；這是自家分級，不是外部認證。官方展示的晶片設計案例：最高推理強度下 90% 設計通過三項判準，通過設計的模擬估計吞吐量平均為參考核心 5.0 倍。注意分母：5.0 倍只算通過的設計，官方未公布設計總數與參考核心身分（有公布 out-of-order、面積上限、RV64GC 等條件）。另一個案例是約 70 個 agent 同時工作、兩天累積 3,000 agent-hours、平均約 270 顆 CPU 與逾 1 TiB RAM，寫出逾 375,000 行 JavaScript 引擎程式碼與測試，且最終成果含多個模型的參與。這些都是官方內部案例，截至 12 月 22 日查，官方頁未附獨立複現報告。</p>
+<p>【Voyager 怎麼申請】<br>公開申請入口是一張給企業團隊的 interest form（<a href="https://openai.com/form/voyager/）：必填姓名、工作信箱、專注領域、公司規模、公司名稱，選填職稱，並回答「你最想跟">https://openai.com/form/voyager/）：必填姓名、工作信箱、專注領域、公司規模、公司名稱，選填職稱，並回答「你最想跟</a> OpenAI 一起解的最難技術挑戰」。表單明示登記不保證取得存取。合作對象含公司與研究機構；獲選夥伴可在 Codex、OpenAI API 或夥伴平台使用 GPT-Ada，有些夥伴則由 OpenAI 研究員用仍在開發中的模型代跑實驗。截至 12 月 22 日查，官方未公布價格，也未公布個人申請途徑；個人訂閱是否包含 GPT-Ada，官方未說明，我不替它下結論。</p>
+<p>【Anthropic：轉給舊模型，還有一層訓練限制】<br>Opus 5.6 的 classifier 擋 pretraining 研究五領域——預訓練資料、tokenizer（切詞器）、模型架構、optimizer（最佳化器）、scaling（規模定律），任何模型尺寸都擋。app 內被擋請求自動轉給 Opus 5.5 並顯示通知；API 開發者需自行啟用 fallback，否則收到的是拒絕。官方估計觸發率不到 0.1% 的 session——分母是全部對話 session，不是使用者人數；對專做 pretraining 的研究者，實際影響比例必然高得多，那是推論、非官方數字。官方說法是 classifier「無意封鎖」一般寫程式、傳統機器學習、fine-tuning 與標準加速器 kernel，多數強化學習工作不擋，但承認會有誤擋。還有一層常被漏掉：Opus 5.6 與 Sonnet 5.6 都被訓練成限制 pretraining、架構與 kernel 知識的成長；Sonnet 5.6 沒有 pretraining classifier，但訓練層限制兩者都有。Anthropic 明說自家內部研究模型不受限，理由是內部發現能被看管；同時自家下一次大型 pretraining 已延後至少六週，並試行內部部署等待期。</p>
+<p>【回擊：一個 repo 的授權】<br>12 月 19 日建立的 the-shop/mitnc 推出 MIT + NO CLAUDE（MITNC-1.0）：宣稱對 Anthropic 以外的人給 MIT 式權利，排除 Anthropic 及其關係企業、代其行事者、爬蟲、訓練與評估管線、產品與內部模型。repo 到 12 月 22 日查有 20,432 stars——那是圍觀熱度，不是採用證據。MITNC 自稱 source-available 而非開源授權，因為開源定義禁止針對特定對象設限；repo 明示不是法律意見，其效力目前沒有公開判例可查。技術上公開 repo 仍可被讀取，授權宣稱與實際阻擋是兩層事。</p>
+<p>【盲點與對照】<br>把範圍說準：GPT-Ada 從未公開販售，談不上「從買得到變申請得到」；Opus 5.6 與 5.5 都仍可購買使用，被收緊的只是 pretraining 這一小塊的增益，官方也說未來計畫把許多 Voyager 能力帶進公開模型。對照我們 12 月 21 日發的兩篇——DeepSeek 3FS 是 MIT 開源但數字自報、OpenBot 模板免費但大腦收費——公開那端同樣有盲點。準確的觀察停在個案層次：這週，兩家 frontier 實驗室同時示範了「夥伴篩選」與「用途分類」兩種收緊方式，而開發者的回應不是換工具，是改授權。當最強能力開始附帶申請表與分類器，外部研究者要先回答的，變成「你是哪一類使用者、做哪一類研究」。</p>
+<p>來源：<br>OpenAI Voyager 公告（12/21）<a href="https://openai.com/index/voyager/">https://openai.com/index/voyager/</a><br>Voyager interest form <a href="https://openai.com/form/voyager/">https://openai.com/form/voyager/</a><br>Anthropic 封鎖宣布（12/18）<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">https://www.anthropic.com/news/expanding-safeguards-ai-research</a><br>Anthropic Opus 5.6 發布（12/21）<a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6">https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6</a><br>MITNC repo（12/19 建立）<a href="https://github.com/the-shop/mitnc">https://github.com/the-shop/mitnc</a></p></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>
