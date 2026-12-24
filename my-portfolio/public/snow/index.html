@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>積雪的作品集</title>
+<meta name="description" content="雪會積在卡片上，可以滾雪球、丟雪球、堆雪人。">
+<style>
+:root{
+  /* 版面：錯開高低的卡片，讓雪球可以從一張滾落到下一張 */
+  --bg:#0b0d13; --card:#151923; --line:#2a3040; --ink:#eceff6; --soft:#98a2b8; --salmon:#fa8072;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{--bg:#e9eff8;--card:#ffffff;--line:#cdd8ea;--ink:#1b2438;--soft:#56627c;--salmon:#c9463a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.65}
+main{max-width:1120px;margin:0 auto;padding:44px 24px 130px}
+header{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;margin-bottom:76px}
+h1{margin:0;font-size:clamp(28px,4.4vw,46px);line-height:1.2;letter-spacing:.01em}
+header p{margin:10px 0 0;color:var(--soft);max-width:34em}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.tools button:hover{border-color:var(--salmon)}
+.tools button[aria-pressed="true"]{border-color:var(--salmon);color:var(--salmon)}
+:focus-visible{outline:2px solid var(--salmon);outline-offset:3px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:72px 28px;align-items:start}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 22px;color:inherit;text-decoration:none}
+.card:nth-child(3n+2){margin-top:58px}
+.card:nth-child(3n){margin-top:22px}
+a.card:hover h2{color:var(--salmon)}
+.card h2{margin:0 0 6px;font-size:18px;line-height:1.4}
+.card p{margin:0;color:var(--soft);font-size:14.5px}
+.card small{display:block;margin-top:14px;color:var(--soft);font-size:13px}
+@media (max-width:820px){.cards{grid-template-columns:1fr;gap:56px}.card:nth-child(n){margin-top:0}.card:nth-child(even){margin-left:36px}.card:nth-child(odd){margin-right:36px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>下雪了，鮭魚還在寫程式</h1>
+      <p>掃過卡片上的積雪，會攏成雪球，越滾越大。把小的疊到大的上面，就有一隻雪人。</p>
+    </div>
+    <div class="tools" role="group" aria-label="雪量與主題">
+      <button type="button" data-amount="0">停雪</button>
+      <button type="button" data-amount="1">小雪</button>
+      <button type="button" data-amount="2">大雪</button>
+      <button type="button" id="clear">掃雪</button>
+      <button type="button" id="theme">淺色</button>
+    </div>
+  </header>
+  <section class="cards" aria-label="專案">
+    <a class="card" data-ledge href="/#projects"><h2>EziCut</h2><p>瀏覽器本機影片剪輯器。全本機、免費、免安裝，兩週內從零做出來。</p><small>30 個模組，約 7,400 行</small></a>
+    <a class="card" data-ledge href="/#projects"><h2>Thaumio</h2><p>IoT 行為與資料數位雙生引擎。不用真的買裝置，用一份設定檔就能模擬大量 IoT 裝置。</p><small>Python、asyncio、MQTT</small></a>
+    <a class="card" data-ledge href="/#projects"><h2>安全智慧家居系統</h2><p>從 ESP32 門鎖到手機 App，再到 IOTA 區塊鏈公證。</p><small>6 人團隊專題</small></a>
+    <a class="card" data-ledge href="/#projects"><h2>APK Extractor</h2><p>把手機上已安裝的 App 匯出成 APK，全程唯讀、不改動手機。</p><small>Python、Kotlin、adb</small></a>
+    <a class="card" data-ledge href="/#projects"><h2>台股量化回測</h2><p>因子研究與回測流程，從抓資料到出報告一條龍。</p><small>pandas、Streamlit</small></a>
+    <a class="card" data-ledge href="/#projects"><h2>AI 知識庫與購物客服</h2><p>讓 LLM 根據本地或專屬資料回答，並套用到電商客服情境。</p><small>LangChain、RAG</small></a>
+  </section>
+</main>
+<script src="snow.js"></script>
+<script>
+const $$ = s => [...document.querySelectorAll(s)];
+const pick = v => { Snowfall.setAmount(v); $$('[data-amount]').forEach(b => b.setAttribute('aria-pressed', b.dataset.amount === String(v))); };
+$$('[data-amount]').forEach(b => b.addEventListener('click', () => pick(b.dataset.amount)));
+pick(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1);
+document.getElementById('clear').addEventListener('click', () => Snowfall.clear());
+document.getElementById('theme').addEventListener('click', e => {
+  const light = document.documentElement.dataset.theme !== 'light';
+  document.documentElement.dataset.theme = light ? 'light' : 'dark'; e.target.textContent = light ? '深色' : '淺色';
+});
+</script>
+</body>
+</html>
