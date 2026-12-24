@@ -1,0 +1,1752 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>雪地堆雪人</title>
+<meta name="description" content="在雪地上滾雪球、疊起來、裝上眼睛和鼻子，堆一個自己的雪人。">
+<meta name="theme-color" content="#a9cbee">
+<style>
+:root{
+  /* 版面：全螢幕雪景畫布；左上標題、右上控制鈕、上方提示、下方置中配件列，全部是浮在雪景上的霧面膠囊 */
+  --glass: rgba(255,255,255,.6);
+  --glass-line: rgba(255,255,255,.8);
+  --ink: #20384f;
+  --ink-soft: #4d6683;
+  --accent: #e8621a;
+  --lift: 0 6px 24px rgba(40,70,120,.18);
+  --font: "Noto Sans TC","PingFang TC","Microsoft JhengHei","Hiragino Sans",system-ui,sans-serif;
+  color-scheme: light;
+}
+:root[data-sky="night"]{
+  --glass: rgba(18,27,66,.56);
+  --glass-line: rgba(150,175,240,.28);
+  --ink: #e4ecff;
+  --ink-soft: #a9b9e2;
+  --lift: 0 6px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:#cfe0f3;overscroll-behavior:none}
+body{font-family:var(--font);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.glass{background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--lift);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+  transition:background .8s,border-color .8s,color .8s}
+
+.hud{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));
+  display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;pointer-events:none}
+.hud b{font-size:15px;letter-spacing:.06em}
+.hud span{font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+.ctrl{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}
+.ctrl button{width:40px;height:40px;border-radius:50%;padding:0;color:var(--ink);cursor:pointer;
+  display:grid;place-items:center;font:600 16px/1 var(--font)}
+.ctrl button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ctrl button:hover{transform:translateY(-1px)}
+.ctrl button:active{transform:scale(.94)}
+.ctrl button[aria-pressed="false"] .on{display:none}
+.ctrl button[aria-pressed="true"] .off{display:none}
+#btnReset.armed{background:var(--accent);color:#fff;border-color:transparent;width:auto;padding:0 14px;border-radius:999px;font-size:13px}
+#btnReset.armed svg{display:none}
+#btnReset:not(.armed) i{display:none}
+#btnReset i{font-style:normal}
+
+.hint{position:fixed;left:16px;right:16px;margin:0 auto;top:max(16px,env(safe-area-inset-top));transform:translateY(-6px);
+  width:fit-content;max-width:min(460px,calc(100vw - 32px));box-sizing:border-box;padding:9px 16px;border-radius:22px;font-size:14px;line-height:1.5;
+  text-align:center;text-wrap:balance;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s,background .8s,color .8s}
+.hint.show{opacity:1;transform:none}
+
+.help{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 50px);
+  width:min(300px,calc(100vw - 32px));box-sizing:border-box;padding:14px 16px;border-radius:18px;font-size:13.5px;line-height:1.7}
+.help[hidden]{display:none}
+.help ol{margin:0;padding-left:1.3em}
+.help li+li{margin-top:4px}
+
+.tray{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;gap:6px;padding:7px;border-radius:999px;touch-action:none}
+.tray button{--s:52px;width:var(--s);height:var(--s);border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.5);
+  cursor:grab;touch-action:none;display:grid;place-items:center;transition:transform .15s,background .8s}
+:root[data-sky="night"] .tray button{background:rgba(120,145,215,.2)}
+.tray button canvas{width:44px;height:44px;pointer-events:none}
+.tray button:hover{transform:translateY(-3px)}
+.tray button.held{transform:scale(.86);cursor:grabbing}
+
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media (max-width:720px){
+  .hint{top:calc(max(14px,env(safe-area-inset-top)) + 52px);font-size:13px}
+  .hud b{font-size:14px}
+}
+@media (max-width:460px){
+  .tray{gap:3px;padding:5px}
+  .tray button{--s:43px}
+  .tray button canvas{width:38px;height:38px}
+  .ctrl{gap:5px}
+  .ctrl button{width:36px;height:36px}
+  .hud{padding:7px 11px;gap:7px}
+}
+@media (prefers-reduced-motion:reduce){
+  .glass,.hint,.tray button{transition:none}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="雪地。按住拖曳可以滾雪球。"></canvas>
+
+<div class="hud glass"><b>雪地堆雪人</b><span id="count">還沒有雪人</span></div>
+
+<div class="ctrl">
+  <button class="glass" id="btnSky" type="button" aria-label="切換白天或夜晚" title="白天／夜晚" aria-pressed="false">
+    <svg class="off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    <svg class="on" viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>
+  </button>
+  <button class="glass" id="btnSound" type="button" aria-label="聲音" title="聲音" aria-pressed="true">
+    <svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
+    <svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
+  <button class="glass" id="btnHelp" type="button" aria-label="玩法說明" title="玩法說明" aria-expanded="false" aria-controls="help">?</button>
+  <button class="glass" id="btnReset" type="button" aria-label="全部重來" title="全部重來">
+    <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.2 4.2v4.2h4.2"/></svg><i>確定清空？</i>
+  </button>
+</div>
+
+<div class="hint glass" id="hint" role="status" aria-live="polite"></div>
+
+<div class="help glass" id="help" hidden>
+  <ol>
+    <li>在雪地上按住拖曳，滾出雪球，越滾越大。</li>
+    <li>把小雪球拖到大雪球上，疊成身體。</li>
+    <li>從下方拖配件到雪人身上，點一下也能自動裝上。</li>
+    <li>頭和配件都能拖下來重放；連點兩下雪球可以拍散。</li>
+    <li>雪痕會被新雪慢慢填平。</li>
+  </ol>
+</div>
+
+<div class="tray glass" id="tray" role="toolbar" aria-label="裝飾配件">
+  <button type="button" data-item="coal" aria-label="煤炭" title="煤炭"><canvas></canvas></button>
+  <button type="button" data-item="carrot" aria-label="胡蘿蔔" title="胡蘿蔔"><canvas></canvas></button>
+  <button type="button" data-item="twig" aria-label="樹枝" title="樹枝"><canvas></canvas></button>
+  <button type="button" data-item="button" aria-label="鈕扣" title="鈕扣"><canvas></canvas></button>
+  <button type="button" data-item="scarf" aria-label="圍巾" title="圍巾"><canvas></canvas></button>
+  <button type="button" data-item="tophat" aria-label="禮帽" title="禮帽"><canvas></canvas></button>
+  <button type="button" data-item="beanie" aria-label="毛帽" title="毛帽"><canvas></canvas></button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ───────────── 小工具 ───────────── */
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const backOut = t => { const u = t - 1; return 1 + 2.7 * u * u * u + 1.7 * u * u; };
+const hypot = Math.hypot, rand = Math.random;
+function rng(a) {
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('snowman:' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('snowman:' + k, v); } catch (e) {} },
+};
+const $ = s => document.querySelector(s);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ───────────── 常數 ───────────── */
+const R_START = 10;      // 新雪球的半徑（世界單位）
+const R_MAX = 78;        // 雪球上限
+const GROW = 3.4;        // 每滾過一單位新雪，半徑平方增加多少
+const SINK = 0.92;       // 最底下那顆陷進雪地的比例
+const SEAT = 0.8;        // 上下兩顆雪球的重疊比例
+const DEPTH = 2.2;       // 畫面上下方向換算成地面距離的倍率
+const MAX_STACK = 4;
+const MAX_BALLS = 36;
+const REGEN = 55;        // 雪痕被新雪填平需要的秒數
+let CELL = 2;            // 雪痕格子大小（px），大畫面會放粗一點
+
+/* ───────────── 畫布與版面 ───────────── */
+const canvas = $('#scene');
+const ctx = canvas.getContext('2d');
+const trayEl = $('#tray'), hintEl = $('#hint'), countEl = $('#count'), helpEl = $('#help');
+let W = 0, H = 0, DPR = 1, U = 1, HORIZON = 0, PLAY_TOP = 0, PLAY_BOTTOM = 0;
+let time = 0, wind = 0;
+
+const scaleAt = y => 0.46 + 0.54 * clamp((y - HORIZON) / (PLAY_BOTTOM - HORIZON), 0, 1.15);
+const hill0 = x => HORIZON - 5 * U + Math.sin(x * 0.0042 + 1.1) * 8 * U + Math.sin(x * 0.0113 + 2.3) * 3.5 * U;
+
+/* ───────────── 日夜配色 ───────────── */
+let night = 0, nightTo = 0;
+const PAL = {
+  ballHi:  [[255, 255, 255], [238, 244, 255]],
+  ballMid: [[231, 240, 251], [170, 188, 226]],
+  ballLo:  [[172, 195, 227], [82, 98, 150]],
+  ballRim: [[126, 155, 203], [38, 50, 100]],
+  speck:   [[104, 140, 194], [46, 60, 118]],
+  shadow:  [[74, 108, 166], [8, 14, 44]],
+  trailLo: [[98, 132, 186], [22, 32, 80]],
+  trailHi: [[255, 255, 255], [158, 178, 228]],
+  flake:   [[255, 255, 255], [228, 237, 255]],
+};
+const cur = {};
+function mixPalette() {
+  for (const k in PAL) {
+    const a = PAL[k][0], b = PAL[k][1];
+    cur[k] = [lerp(a[0], b[0], night), lerp(a[1], b[1], night), lerp(a[2], b[2], night)];
+  }
+  cur.ballHiCss = rgba(cur.ballHi, 1);
+  cur.ballMidCss = rgba(cur.ballMid, 1);
+  cur.ballLoCss = rgba(cur.ballLo, 1);
+  cur.rimCss = rgba(cur.ballRim, 0.38);
+  cur.speckCss = rgba(cur.speck, 1);
+  cur.flakeCss = rgba(cur.flake, 1);
+  cur.shadowA = lerp(0.34, 0.5, night);
+}
+
+const SCENE = [{ // 白天
+  sky: [[0, '#6c9fd8'], [.45, '#a9cbee'], [.82, '#dcebf9'], [1, '#fbeadb']],
+  glow: '255,238,205', mtFar: ['#eef4fb', '#a8bedc'], mtNear: ['#e2ebf7', '#8ea9cf'],
+  haze: '232,240,250', treeFar: '#86a6bd', treeMid: '#4f7c84', tree: '#2f5f63', treeDark: '#244c52',
+  treeSnow: '#f7fbff', trunk: '#5b4030',
+  ground: [[0, '#cddcf0'], [.35, '#e2ecf8'], [1, '#fbfdff']], ridgeHi: '255,255,255', ridgeLo: '104,138,192',
+  wall: '#8a5a3c', wallLine: 'rgba(60,34,18,.28)', roofSnow: '#ffffff', roofShade: '#bfd0e8', door: '#523524',
+  brick: '#9a5646', win: '#ffe2a0', winGlow: 0, cloud: '255,255,255', cloudA: .78,
+}, { // 夜晚
+  sky: [[0, '#060a1f'], [.4, '#0f1840'], [.8, '#233469'], [1, '#3d4f8c']],
+  glow: '170,195,255', mtFar: ['#6072ab', '#2a3769'], mtNear: ['#4a5c94', '#1f2a57'],
+  haze: '70,90,150', treeFar: '#26346a', treeMid: '#172452', tree: '#101b40', treeDark: '#0b1433',
+  treeSnow: '#8ea2d4', trunk: '#1d1a2e',
+  ground: [[0, '#30427a'], [.35, '#4b5e98'], [1, '#8195c8']], ridgeHi: '170,190,240', ridgeLo: '8,16,52',
+  wall: '#3b2b3a', wallLine: 'rgba(0,0,0,.3)', roofSnow: '#a9bbe4', roofShade: '#5f73ab', door: '#241a26',
+  brick: '#4a3040', win: '#ffd27a', winGlow: 1, cloud: '150,170,230', cloudA: .12,
+}];
+
+/* ───────────── 佈景（畫一次存起來，日夜各一張） ───────────── */
+const bg = [];
+const cabin = { x: 0, y: 0, sx: 0, sy: 0 };
+
+function mountains(c, seed, base, amp, cols, freq) {
+  const r = rng(seed), p = [r() * 9, r() * 9, r() * 9, r() * 9];
+  const tri = u => 1 - 2 * Math.abs((u - Math.floor(u)) - 0.5);
+  c.beginPath(); c.moveTo(0, base + 2);
+  for (let x = 0; x <= W + 8; x += 6) {
+    const u = x / (H * 1.5);
+    const m = 0.5 * tri(u * freq + p[0]) + 0.27 * tri(u * freq * 2.3 + p[1]) + 0.14 * tri(u * freq * 5.1 + p[2]) + 0.09 * tri(u * freq * 11 + p[3]);
+    c.lineTo(x, base - amp * (0.18 + 0.82 * m));
+  }
+  c.lineTo(W + 8, base + 2); c.closePath();
+  const g = c.createLinearGradient(0, base - amp, 0, base);
+  g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
+  c.fillStyle = g; c.fill();
+}
+
+function pine(c, x, base, h, col, snow, dark, trunk) {
+  if (trunk) { c.fillStyle = trunk; c.fillRect(x - h * 0.03, base - h * 0.14, h * 0.06, h * 0.14); }
+  const tiers = h > 60 * U ? 5 : h > 26 * U ? 4 : 3;
+  for (let i = 0; i < tiers; i++) {
+    const t = i / tiers;
+    const top = base - h + t * h * 0.62;
+    const hw = h * (0.13 + 0.21 * t);
+    const bot = top + h * (0.34 + 0.05 * i);
+    const th = bot - top;
+    c.fillStyle = col;
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x + hw, bot); c.quadraticCurveTo(x, bot - h * 0.05, x - hw, bot); c.closePath(); c.fill();
+    if (dark) {
+      c.fillStyle = dark;
+      c.beginPath(); c.moveTo(x, top); c.lineTo(x + hw, bot); c.quadraticCurveTo(x + hw * 0.5, bot - h * 0.035, x + hw * 0.12, bot - h * 0.03); c.closePath(); c.fill();
+    }
+    if (snow) {
+      c.fillStyle = snow;
+      c.beginPath(); c.moveTo(x, top - 1);
+      c.lineTo(x - hw * 0.8, top + th * 0.82);
+      c.quadraticCurveTo(x - hw * 0.42, top + th * 0.56, x - hw * 0.14, top + th * 0.68);
+      c.quadraticCurveTo(x + hw * 0.1, top + th * 0.4, x + hw * 0.36, top + th * 0.44);
+      c.closePath(); c.fill();
+    }
+  }
+}
+
+function cloud(c, x, y, s, col, a) {
+  const parts = [[0, 0, 1], [-1.1, .18, .7], [1.15, .2, .75], [.5, -.35, .7], [-.5, -.25, .6], [2, .32, .45], [-1.9, .34, .4]];
+  c.save();
+  c.beginPath(); c.rect(x - 3.2 * s, y - 2 * s, 6.4 * s, 2.42 * s); c.clip();
+  c.fillStyle = `rgba(${col},${a})`;
+  c.beginPath();
+  for (const [dx, dy, r] of parts) { c.moveTo(x + dx * s + r * s, y + dy * s); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); }
+  c.fill(); c.restore();
+}
+
+function paintCabin(c, P) {
+  const u = U, x = cabin.x, base = cabin.y, w = 118 * u, wallH = 50 * u, roofH = 44 * u;
+  // 夜晚：窗光灑在雪地上
+  if (P.winGlow) {
+    c.save(); c.translate(x - 6 * u, base + 16 * u); c.scale(1, 0.3);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 130 * u);
+    g.addColorStop(0, 'rgba(255,205,120,.34)'); g.addColorStop(1, 'rgba(255,205,120,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 130 * u, 0, TAU); c.fill(); c.restore();
+  }
+  // 煙囪
+  const chx = x + 26 * u, chTop = base - wallH - roofH * 0.42 - 26 * u;
+  c.fillStyle = P.brick; c.fillRect(chx, chTop, 15 * u, 34 * u);
+  c.fillStyle = P.roofSnow; rr(c, chx - 3 * u, chTop - 5 * u, 21 * u, 8 * u, 4 * u); c.fill();
+  // 牆與山牆
+  c.fillStyle = P.wall;
+  c.beginPath(); c.moveTo(x - w / 2, base); c.lineTo(x - w / 2, base - wallH); c.lineTo(x, base - wallH - roofH);
+  c.lineTo(x + w / 2, base - wallH); c.lineTo(x + w / 2, base); c.closePath(); c.fill();
+  c.strokeStyle = P.wallLine; c.lineWidth = Math.max(1, 1.4 * u);
+  c.save(); c.clip(); c.beginPath();
+  for (let y = base - 8 * u; y > base - wallH - roofH; y -= 9 * u) { c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); }
+  c.stroke(); c.restore();
+  // 門、窗
+  c.fillStyle = P.door; rr(c, x - 11 * u, base - 31 * u, 22 * u, 31 * u, 3 * u); c.fill();
+  for (const wx of [x - 46 * u, x + 24 * u]) {
+    if (P.winGlow) {
+      const g = c.createRadialGradient(wx + 11 * u, base - 28 * u, 2, wx + 11 * u, base - 28 * u, 46 * u);
+      g.addColorStop(0, 'rgba(255,210,122,.5)'); g.addColorStop(1, 'rgba(255,210,122,0)');
+      c.fillStyle = g; c.fillRect(wx - 40 * u, base - 76 * u, 102 * u, 96 * u);
+    }
+    c.fillStyle = P.win; rr(c, wx, base - 38 * u, 22 * u, 20 * u, 2 * u); c.fill();
+    c.strokeStyle = P.door; c.lineWidth = Math.max(1, 2 * u);
+    c.beginPath(); c.moveTo(wx + 11 * u, base - 38 * u); c.lineTo(wx + 11 * u, base - 18 * u);
+    c.moveTo(wx, base - 28 * u); c.lineTo(wx + 22 * u, base - 28 * u); c.stroke();
+    c.fillStyle = P.roofSnow; rr(c, wx - 2 * u, base - 19 * u, 26 * u, 4 * u, 2 * u); c.fill();
+  }
+  // 屋頂積雪
+  const ex = 13 * u;
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  c.strokeStyle = P.roofShade; c.lineWidth = 15 * u;
+  c.beginPath(); c.moveTo(x - w / 2 - ex, base - wallH + 5 * u); c.lineTo(x, base - wallH - roofH + 3 * u); c.lineTo(x + w / 2 + ex, base - wallH + 5 * u); c.stroke();
+  c.strokeStyle = P.roofSnow; c.lineWidth = 13 * u;
+  c.beginPath(); c.moveTo(x - w / 2 - ex, base - wallH + 1 * u); c.lineTo(x, base - wallH - roofH - 1 * u); c.lineTo(x + w / 2 + ex, base - wallH + 1 * u); c.stroke();
+  // 屋腳積雪
+  c.fillStyle = P.roofSnow;
+  c.beginPath(); c.ellipse(x, base + 2 * u, w * 0.66, 8 * u, 0, 0, TAU); c.fill();
+  cabin.sx = chx + 7.5 * u; cabin.sy = chTop - 6 * u;
+}
+
+function rr(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+
+function paintBg(c, n) {
+  const P = SCENE[n], R = rng(7), gH = H - HORIZON;
+  // 天空
+  let g = c.createLinearGradient(0, 0, 0, HORIZON + 10);
+  for (const [o, col] of P.sky) g.addColorStop(o, col);
+  c.fillStyle = g; c.fillRect(0, 0, W, HORIZON + 40);
+  // 太陽／月亮
+  const sx = W * (n ? 0.2 : 0.25), sy = HORIZON * (n ? 0.3 : 0.52), gr = HORIZON * (n ? 0.6 : 1);
+  g = c.createRadialGradient(sx, sy, 0, sx, sy, gr);
+  g.addColorStop(0, `rgba(${P.glow},${n ? .34 : .62})`); g.addColorStop(.35, `rgba(${P.glow},${n ? .1 : .22})`); g.addColorStop(1, `rgba(${P.glow},0)`);
+  c.fillStyle = g; c.fillRect(0, 0, W, HORIZON + 40);
+  if (n) {
+    c.fillStyle = '#f4f1e2'; c.beginPath(); c.arc(sx, sy, 23 * U, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(170,172,168,.32)';
+    for (const [dx, dy, r] of [[-7, -5, 5], [6, 4, 6.5], [-3, 9, 3.2], [9, -9, 2.6]]) { c.beginPath(); c.arc(sx + dx * U, sy + dy * U, r * U, 0, TAU); c.fill(); }
+  } else {
+    c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(sx, sy, 19 * U, 0, TAU); c.fill();
+  }
+  // 雲
+  cloud(c, W * 0.6, HORIZON * 0.26, 26 * U, P.cloud, P.cloudA);
+  cloud(c, W * 0.88, HORIZON * 0.5, 18 * U, P.cloud, P.cloudA * .9);
+  cloud(c, W * 0.43, HORIZON * 0.6, 13 * U, P.cloud, P.cloudA * .8);
+  cloud(c, W * 0.06, HORIZON * 0.2, 15 * U, P.cloud, P.cloudA * .8);
+  // 山
+  mountains(c, 11, HORIZON + 4, HORIZON * 0.5, P.mtFar, 2.1);
+  mountains(c, 23, HORIZON + 8, HORIZON * 0.3, P.mtNear, 3.4);
+  g = c.createLinearGradient(0, HORIZON * 0.76, 0, HORIZON + 6);
+  g.addColorStop(0, `rgba(${P.haze},0)`); g.addColorStop(1, `rgba(${P.haze},.8)`);
+  c.fillStyle = g; c.fillRect(0, HORIZON * 0.76, W, HORIZON * 0.24 + 8);
+  // 雪地
+  c.beginPath(); c.moveTo(0, H); c.lineTo(0, hill0(0));
+  for (let x = 0; x <= W + 12; x += 12) c.lineTo(x, hill0(x));
+  c.lineTo(W + 12, H); c.closePath();
+  g = c.createLinearGradient(0, HORIZON - 12, 0, H);
+  for (const [o, col] of P.ground) g.addColorStop(o, col);
+  c.fillStyle = g; c.fill();
+  // 遠處的樹
+  for (let x = -10; x < W + 10; x += (5 + R() * 9) * U) pine(c, x, hill0(x) + 2 * U, (12 + R() * 16) * U, P.treeFar);
+  cabin.x = W * 0.73; cabin.y = hill0(cabin.x) + 17 * U;
+  for (let x = -20; x < W + 20; x += (11 + R() * 20) * U) {
+    const h = (24 + R() * 30) * U, dy = (5 + R() * 6) * U;
+    if (R() < 0.2 || Math.abs(x - cabin.x) < 84 * U) continue;
+    pine(c, x, hill0(x) + dy, h, P.treeMid, P.treeSnow, null, P.trunk);
+  }
+  paintCabin(c, P);
+  // 起伏的雪丘
+  for (const [f, a, fr, ph] of [[.17, 14, .0031, .7], [.43, 20, .0024, 2.9], [.74, 26, .0019, 4.4]]) {
+    const yy = x => HORIZON + gH * f + Math.sin(x * fr + ph) * a * U + Math.sin(x * fr * 2.7 + ph * 1.7) * a * .3 * U;
+    const ridge = () => { c.moveTo(-40, yy(-40)); for (let x = -40; x <= W + 40; x += 14) c.lineTo(x, yy(x)); };
+    // 丘後的陰影
+    c.save();
+    c.beginPath(); ridge(); c.lineTo(W + 40, -10); c.lineTo(-40, -10); c.closePath(); c.clip();
+    c.shadowColor = `rgba(${P.ridgeLo},${n ? .5 : .34})`; c.shadowBlur = 34 * U * DPR;
+    c.fillStyle = '#fff';
+    c.beginPath(); ridge(); c.lineTo(W + 40, H + 80); c.lineTo(-40, H + 80); c.closePath(); c.fill();
+    c.restore();
+    // 丘頂的亮面
+    const my = HORIZON + gH * f;
+    g = c.createLinearGradient(0, my - a * U, 0, my + 80 * U);
+    g.addColorStop(0, `rgba(${P.ridgeHi},${n ? .22 : .7})`); g.addColorStop(1, `rgba(${P.ridgeHi},0)`);
+    c.fillStyle = g;
+    c.beginPath(); ridge(); c.lineTo(W + 40, H); c.lineTo(-40, H); c.closePath(); c.fill();
+  }
+  // 兩側的大樹
+  const big = [[.035, 30, 215], [.118, 13, 128], [.968, 34, 240], [.9, 11, 118]];
+  for (const [fx, dy, h] of big) {
+    const x = W * fx, base = HORIZON + dy * U, hh = h * U;
+    pine(c, x, base, hh, P.tree, P.treeSnow, P.treeDark, P.trunk);
+    c.fillStyle = P.ground[1][1];
+    c.beginPath(); c.ellipse(x, base + 1, hh * 0.2, hh * 0.035, 0, 0, TAU); c.fill();
+  }
+}
+
+function buildBackgrounds() {
+  for (const n of [0, 1]) {
+    const cv = bg[n] || (bg[n] = document.createElement('canvas'));
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    const c = cv.getContext('2d');
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    paintBg(c, n);
+  }
+}
+
+/* ───────────── 雪痕（低解析度的積雪高度格） ───────────── */
+let gw = 0, gh = 0, gTop = 0, snow = null, rowOn = null, rowLive = null, trailCv = null, trailCx = null, trailImg = null, trailActive = false;
+
+function initTrail() {
+  gTop = HORIZON;
+  CELL = W * (H - gTop) > 1.1e6 ? 3 : 2;
+  gw = Math.ceil(W / CELL) + 1; gh = Math.ceil((H - gTop) / CELL) + 1;
+  snow = new Float32Array(gw * gh).fill(1);
+  rowOn = new Uint8Array(gh); rowLive = new Uint8Array(gh);
+  trailCv = document.createElement('canvas'); trailCv.width = gw; trailCv.height = gh;
+  trailCx = trailCv.getContext('2d');
+  trailImg = trailCx.createImageData(gw, gh);
+  trailActive = false;
+}
+
+// 把 (x,y) 這一點壓出雪球的印子，回傳這次帶走的雪量（面積 px²）
+function carve(x, y, R) {
+  const rx = R * 0.74, ry = Math.max(R * 0.36, CELL * 0.9), edge = clamp(R / 16, 1, 1.25);
+  const i0 = Math.max(0, Math.floor((x - rx) / CELL)), i1 = Math.min(gw - 1, Math.ceil((x + rx) / CELL));
+  const j0 = Math.max(0, Math.floor((y - gTop - ry) / CELL)), j1 = Math.min(gh - 1, Math.ceil((y - gTop + ry) / CELL));
+  let col = 0;
+  for (let j = j0; j <= j1; j++) {
+    const ny = ((j + 0.5) * CELL + gTop - y) / ry;
+    for (let i = i0; i <= i1; i++) {
+      const nx = ((i + 0.5) * CELL - x) / rx;
+      const d2 = nx * nx + ny * ny;
+      if (d2 < 1) {
+        const f = Math.min(1, (1 - d2) * edge); // 圓底的凹槽，邊緣平滑不鋸齒
+        const k = j * gw + i, left = 1 - f;
+        if (snow[k] > left) { col += snow[k] - left; snow[k] = left; rowOn[j] = 1; }
+      }
+    }
+  }
+  if (col > 0) trailActive = true;
+  return col * CELL * CELL;
+}
+
+function updateTrail(dt) {
+  if (!trailActive) return;
+  const regen = dt / REGEN, d = trailImg.data, lo = cur.trailLo, hi = cur.trailHi;
+  const kLit = 3 / CELL, hiK = lerp(1.3, .7, night);
+  // 新雪慢慢把凹槽填平
+  for (let j = 0; j < gh; j++) {
+    if (!rowOn[j]) { rowLive[j] = 0; continue; }
+    let any = 0;
+    for (let k = j * gw, e = k + gw; k < e; k++) {
+      const s = snow[k];
+      if (s < 1) { const v = s + regen; if (v < 1) { snow[k] = v; any = 1; } else snow[k] = 1; }
+    }
+    rowLive[j] = any;
+  }
+  // 依坡度上明暗（只處理有雪痕的那幾列）
+  let j0 = -1, j1 = -1;
+  for (let j = 1; j < gh - 1; j++) {
+    if (!(rowOn[j] || rowOn[j - 1] || rowOn[j + 1])) continue;
+    if (j0 < 0) j0 = j; j1 = j;
+    for (let i = 1; i < gw - 1; i++) {
+      const k = j * gw + i, p = k * 4, s = snow[k];
+      const a00 = snow[k - gw - 1], a01 = snow[k - gw], a02 = snow[k - gw + 1];
+      const a10 = snow[k - 1], a12 = snow[k + 1];
+      const a20 = snow[k + gw - 1], a21 = snow[k + gw], a22 = snow[k + gw + 1];
+      if (s + a00 + a01 + a02 + a10 + a12 + a20 + a21 + a22 >= 8.999) { d[p + 3] = 0; continue; }
+      // 光從左上來：凹槽的右下壁受光、左上壁背光
+      const lit = (((a02 + 2 * a12 + a22) - (a00 + 2 * a10 + a20)) * .25 + ((a20 + 2 * a21 + a22) - (a00 + 2 * a01 + a02)) * .31) * kLit;
+      const ab = (1 - s) * .2;
+      if (lit > 0) {
+        const ah = Math.min(.8, lit * hiK), a = 1 - (1 - ab) * (1 - ah), t = ah / (ah + ab + 1e-6);
+        d[p] = lo[0] + (hi[0] - lo[0]) * t; d[p + 1] = lo[1] + (hi[1] - lo[1]) * t; d[p + 2] = lo[2] + (hi[2] - lo[2]) * t; d[p + 3] = a * 255;
+      } else {
+        const as = Math.min(.4, -lit * .85), a = 1 - (1 - ab) * (1 - as);
+        d[p] = lo[0]; d[p + 1] = lo[1]; d[p + 2] = lo[2]; d[p + 3] = a * 255;
+      }
+    }
+  }
+  if (j0 >= 0) trailCx.putImageData(trailImg, 0, 0, 0, j0, gw, j1 - j0 + 1);
+  let live = false;
+  for (let j = 0; j < gh; j++) { rowOn[j] = rowLive[j]; if (rowLive[j]) live = true; }
+  trailActive = live;
+}
+
+/* ───────────── 雪球與雪人 ───────────── */
+const stacks = [];
+let seedN = 1, focus = null;
+
+function makeBall(r) {
+  const R = rng(seedN++ * 7919), specks = [];
+  for (let i = 0; i < 30; i++) {
+    const z = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - z * z);
+    specks.push({ x: q * Math.cos(a), y: q * Math.sin(a), z, s: 0.05 + R() * 0.13, dark: R() < 0.55, a: 0.4 + R() * 0.6 });
+  }
+  return { r, M: [1, 0, 0, 0, 1, 0, 0, 0, 1], specks, decos: [], ox: 0, oy: 0, ov: 0, falling: false, rolls: 0 };
+}
+function addStack(x, y, ball) {
+  const st = { x, y, balls: [ball], lay: [], disp: null, sortY: null, carried: false,
+    wob: 0, wobV: 0, sq: 0, sqV: 0, alive: false, hopT: -1, phase: rand() * TAU, blinkAt: 0 };
+  stacks.push(st); return st;
+}
+function removeStack(st) { const i = stacks.indexOf(st); if (i >= 0) stacks.splice(i, 1); if (focus === st) focus = null; }
+const countBalls = () => stacks.reduce((n, s) => n + s.balls.length, 0);
+
+// 算出每顆雪球在畫面上的圓心與半徑
+function layout(st) {
+  const lay = st.lay; lay.length = st.balls.length;
+  if (st.disp) { const L = lay[0] || (lay[0] = {}); L.x = st.disp.x; L.y = st.disp.y; L.R = st.disp.R; return lay; }
+  const s = scaleAt(st.y) * U;
+  let py = 0, pR = 0;
+  for (let i = 0; i < st.balls.length; i++) {
+    const b = st.balls[i], R = b.r * s;
+    const y = i === 0 ? st.y - R * SINK : py - (pR + R) * SEAT;
+    const L = lay[i] || (lay[i] = {});
+    L.x = st.x + b.ox; L.y = y + b.oy; L.R = R; py = y; pR = R;
+  }
+  return lay;
+}
+const sorted = () => stacks.slice().sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+const frontFirst = () => sorted().reverse();
+
+// 滾動：依位移轉動雪球表面
+function applyRoll(b, az, ax) {
+  const M = b.M, cz = Math.cos(az), sz = Math.sin(az), cx = Math.cos(ax), sx = Math.sin(ax);
+  for (let j = 0; j < 3; j++) {
+    const x = M[j], y = M[3 + j], z = M[6 + j];
+    const y1 = y * cx + z * sx, z1 = -y * sx + z * cx;
+    M[j] = x * cz - y1 * sz; M[3 + j] = x * sz + y1 * cz; M[6 + j] = z1;
+  }
+  if (++b.rolls % 240 === 0) { // 偶爾校正，避免累積誤差讓雪球變形
+    let l = hypot(M[0], M[1], M[2]); M[0] /= l; M[1] /= l; M[2] /= l;
+    const d = M[0] * M[3] + M[1] * M[4] + M[2] * M[5];
+    M[3] -= d * M[0]; M[4] -= d * M[1]; M[5] -= d * M[2];
+    l = hypot(M[3], M[4], M[5]); M[3] /= l; M[4] /= l; M[5] /= l;
+    M[6] = M[1] * M[5] - M[2] * M[4]; M[7] = M[2] * M[3] - M[0] * M[5]; M[8] = M[0] * M[4] - M[1] * M[3];
+  }
+}
+
+// 把雪球推到 (nx,ny)：留下雪痕、沾雪變大
+function rollTo(st, b, nx, ny) {
+  const s = scaleAt(st.y) * U, R = b.r * s;
+  const dx = nx - st.x, dy = ny - st.y, dist = hypot(dx, dy);
+  if (dist < 0.01) return 0;
+  applyRoll(b, dx / R, dy * 1.9 / R);
+  const steps = Math.max(1, Math.ceil(dist / (R * 0.3)));
+  let area = 0;
+  for (let i = 1; i <= steps; i++) area += carve(st.x + dx * i / steps, st.y + dy * i / steps, R);
+  if (area > 0 && b.r < R_MAX) {
+    b.r = Math.min(R_MAX, Math.sqrt(b.r * b.r + GROW * area / (1.48 * R) / s));
+    if (b.r >= R_MAX) { sparks(nx, ny - R, 8, R); flashHint('這顆已經滾到最大了'); }
+  }
+  st.x = nx; st.y = ny;
+  return dist;
+}
+
+// 不讓拖著的雪球穿過別的雪球
+function constrain(st, nx, ny, R, skip) {
+  for (let pass = 0; pass < 2; pass++) {
+    nx = clamp(nx, R * 0.8, W - R * 0.8); ny = clamp(ny, PLAY_TOP, PLAY_BOTTOM);
+    for (const o of stacks) {
+      if (o === st || o === skip || o.carried) continue;
+      const Ro = o.balls[0].r * U * scaleAt(o.y);
+      const dx = nx - o.x, dy = (ny - o.y) * DEPTH, d = hypot(dx, dy), min = (R + Ro) * 0.9;
+      if (d < min) {
+        if (d < 0.001) { nx += min; continue; }
+        const k = (min - d) / d; nx += dx * k; ny += dy * k / DEPTH;
+      }
+    }
+  }
+  return [clamp(nx, R * 0.8, W - R * 0.8), clamp(ny, PLAY_TOP, PLAY_BOTTOM)];
+}
+
+// 這顆雪球可以疊到哪個雪人上
+function seatPos(c, b) {
+  const lay = layout(c), top = lay[lay.length - 1], Rn = b.r * U * scaleAt(c.y);
+  return { x: c.x, y: top.y - (top.R + Rn) * SEAT, R: Rn };
+}
+function findSeat(d, st, b, cx, cy) {
+  let ok = null, tooBig = null;
+  for (const o of frontFirst()) {
+    if (o === st || o.carried) continue;
+    const lay = layout(o), base = lay[0], top = lay[lay.length - 1], Rn = b.r * U * scaleAt(o.y);
+    const near = d.type === 'roll' && hypot(st.x - o.x, (st.y - o.y) * DEPTH) < (Rn + base.R) * 0.95;
+    const inCol = Math.abs(cx - o.x) < base.R * 0.9 + Rn * 0.4 && cy < base.y && cy > top.y - top.R - Rn * 2.4;
+    if (!near && !inCol) continue;
+    if (o.balls.length >= MAX_STACK) continue;
+    if (b.r > o.balls[o.balls.length - 1].r * 0.96) { tooBig = tooBig || o; continue; }
+    ok = o; break;
+  }
+  return { ok, tooBig };
+}
+
+/* ───────────── 配件 ───────────── */
+const SCARF = [
+  { base: '#d8453c', dark: '#a52c27', stripe: '#f8ead0' },
+  { base: '#2f8f6b', dark: '#1d6449', stripe: '#f4ecd0' },
+  { base: '#e3a93a', dark: '#b17c1c', stripe: '#7b4a26' },
+  { base: '#3d6fd0', dark: '#27499a', stripe: '#eef3ff' },
+];
+const BEANIE = [
+  { base: '#2f8f8a', dark: '#1e6360', cuff: '#f3ead2', pom: '#fff7e6' },
+  { base: '#d2553f', dark: '#9d372a', cuff: '#f7ecd6', pom: '#fff7e6' },
+  { base: '#6f58c9', dark: '#4a3a94', cuff: '#efe9ff', pom: '#fffaf0' },
+];
+const HATBAND = ['#c8443c', '#2f8f6b', '#d9a033'];
+const BTN = [
+  { base: '#d8453c', dark: '#9c2b25' }, { base: '#3d6fd0', dark: '#27499a' },
+  { base: '#e3a93a', dark: '#ac7a1d' }, { base: '#2f8f6b', dark: '#1d6449' },
+];
+const VARIANTS = { scarf: SCARF.length, beanie: BEANIE.length, tophat: HATBAND.length, button: BTN.length };
+const nextVar = { scarf: 0, beanie: 0, tophat: 0, button: 0 };
+const ZORDER = { coal: 0, button: 0, scarf: 1, carrot: 2, twig: 3, tophat: 4, beanie: 4 };
+
+function newDeco(type) {
+  const d = { type, v: 0, seed: (rand() * 1e9) | 0, tilt: (rand() - .5) * .3, jit: (rand() - .5) * .34, ax: 0, ay: 0, size: .12, side: 1, t0: -9 };
+  if (type in nextVar) { d.v = nextVar[type]; nextVar[type] = (nextVar[type] + 1) % VARIANTS[type]; paintTray(); }
+  return d;
+}
+
+function drawCoal(c, x, y, s, seed) {
+  const R = rng(seed), n = 7;
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R() * 0.5, q = s * (0.82 + R() * 0.34);
+    i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  const g = c.createLinearGradient(x - s, y - s, x + s, y + s);
+  g.addColorStop(0, '#4d5766'); g.addColorStop(.5, '#22262e'); g.addColorStop(1, '#0e1015');
+  c.fillStyle = g; c.fill();
+  c.beginPath(); c.moveTo(x - s * .45, y - s * .25); c.lineTo(x - s * .05, y - s * .6); c.lineTo(x + s * .2, y - s * .2); c.lineTo(x - s * .2, y); c.closePath();
+  c.fillStyle = 'rgba(255,255,255,.17)'; c.fill();
+}
+
+function drawButton(c, x, y, s, col) {
+  c.fillStyle = col.dark; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill();
+  c.fillStyle = col.base; c.beginPath(); c.arc(x - s * .06, y - s * .08, s * .86, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = Math.max(.6, s * .12);
+  c.beginPath(); c.arc(x - s * .04, y - s * .05, s * .54, 0, TAU); c.stroke();
+  c.fillStyle = 'rgba(0,0,0,.55)';
+  c.beginPath(); c.arc(x - s * .22, y - s * .04, s * .11, 0, TAU); c.arc(x + s * .18, y - s * .04, s * .11, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = Math.max(.6, s * .1);
+  c.beginPath(); c.arc(x - s * .06, y - s * .08, s * .68, PI * 1.08, PI * 1.5); c.stroke();
+}
+
+function drawCarrot(c, bx, by, dx, dy, len, wid) {
+  const nx = -dy, ny = dx, tx = bx + dx * len, ty = by + dy * len;
+  const mx = bx + dx * len * .55, my = by + dy * len * .55;
+  c.beginPath();
+  c.moveTo(bx + nx * wid, by + ny * wid);
+  c.quadraticCurveTo(mx + nx * wid * .8, my + ny * wid * .8, tx, ty);
+  c.quadraticCurveTo(mx - nx * wid * .8, my - ny * wid * .8, bx - nx * wid, by - ny * wid);
+  c.bezierCurveTo(bx - nx * wid - dx * wid * .8, by - ny * wid - dy * wid * .8, bx + nx * wid - dx * wid * .8, by + ny * wid - dy * wid * .8, bx + nx * wid, by + ny * wid);
+  const g = c.createLinearGradient(bx - nx * wid, by - ny * wid, bx + nx * wid, by + ny * wid);
+  g.addColorStop(0, '#ffb964'); g.addColorStop(.5, '#f58424'); g.addColorStop(1, '#d55d17');
+  c.fillStyle = g; c.fill();
+  c.strokeStyle = 'rgba(150,62,8,.45)'; c.lineWidth = Math.max(.6, wid * .13); c.lineCap = 'round';
+  c.beginPath();
+  for (const t of [.16, .34, .54]) {
+    const px = bx + dx * len * t, py = by + dy * len * t, h = wid * (1 - t) * .85;
+    c.moveTo(px + nx * h, py + ny * h);
+    c.quadraticCurveTo(px + nx * h * .5 + dx * wid * .25, py + ny * h * .5 + dy * wid * .25, px + nx * h * .05, py + ny * h * .05);
+  }
+  c.stroke();
+}
+
+function drawTwig(c, ax, ay, ang, len, th, seed) {
+  const R = rng(seed), dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+  const bend = (R() - .5) * .3 * len;
+  const ex = ax + dx * len, ey = ay + dy * len, cx = ax + dx * len * .5 + nx * bend, cy = ay + dy * len * .5 + ny * bend;
+  const at = t => { const u = 1 - t; return [u * u * ax + 2 * u * t * cx + t * t * ex, u * u * ay + 2 * u * t * cy + t * t * ey]; };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#5f422d';
+  // 分岔
+  for (const [t, da, l] of [[.5 + R() * .1, .65, .3], [.74 + R() * .08, -.6, .24]]) {
+    const [px, py] = at(t), a = ang + da * (R() < .5 ? 1 : -1);
+    c.lineWidth = Math.max(1, th * .42);
+    c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(a) * len * l, py + Math.sin(a) * len * l); c.stroke();
+  }
+  // 主幹：由粗到細
+  const L = [], Rr = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8, [px, py] = at(t), w = th * .5 * (1 - .62 * t);
+    const [qx, qy] = at(Math.min(1, t + .02)), [ox, oy] = at(Math.max(0, t - .02));
+    const l = hypot(qx - ox, qy - oy) || 1, tx = (qx - ox) / l, ty = (qy - oy) / l;
+    L.push([px - ty * w, py + tx * w]); Rr.push([px + ty * w, py - tx * w]);
+  }
+  c.beginPath(); c.moveTo(L[0][0], L[0][1]);
+  for (const p of L) c.lineTo(p[0], p[1]);
+  for (let i = Rr.length - 1; i >= 0; i--) c.lineTo(Rr[i][0], Rr[i][1]);
+  c.closePath(); c.fillStyle = '#6d4c34'; c.fill();
+  c.strokeStyle = 'rgba(255,235,205,.22)'; c.lineWidth = Math.max(.6, th * .16);
+  c.beginPath(); c.moveTo(Rr[1][0], Rr[1][1]); for (let i = 2; i < 7; i++) c.lineTo(Rr[i][0], Rr[i][1]); c.stroke();
+}
+
+function drawTopHat(c, x, y, R, tilt, band) {
+  const bw = R * .88, bh = R * .2, cw = R * .52, ch = R * .92;
+  c.save(); c.translate(x, y - R * .8); c.rotate(tilt);
+  c.fillStyle = '#12151b'; c.beginPath(); c.ellipse(0, 0, bw, bh, 0, 0, TAU); c.fill();
+  const g = c.createLinearGradient(-cw, 0, cw, 0);
+  g.addColorStop(0, '#333b48'); g.addColorStop(.4, '#1d222b'); g.addColorStop(1, '#0d1015');
+  c.beginPath(); c.moveTo(-cw, 0); c.lineTo(-cw * 1.06, -ch);
+  c.ellipse(0, -ch, cw * 1.06, bh * .62, 0, PI, TAU);
+  c.lineTo(cw, 0); c.ellipse(0, 0, cw, bh * .55, 0, 0, PI); c.closePath();
+  c.fillStyle = g; c.fill();
+  c.fillStyle = '#39414f'; c.beginPath(); c.ellipse(0, -ch, cw * 1.06, bh * .62, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(-cw * 1.02, -ch * .34);
+  c.ellipse(0, -ch * .34, cw * 1.02, bh * .55, 0, PI, 0, true);
+  c.lineTo(cw, -ch * .05); c.ellipse(0, -ch * .05, cw, bh * .55, 0, 0, PI); c.closePath();
+  c.fillStyle = band; c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(cw * .2, -ch * .36, cw * .82, ch * .5);
+  // 帽緣前半
+  c.beginPath(); c.ellipse(0, 0, bw, bh, 0, 0, PI); c.ellipse(0, 0, cw, bh * .55, 0, PI, 0, true); c.closePath();
+  c.fillStyle = '#1b1f27'; c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = Math.max(.6, R * .03);
+  c.beginPath(); c.ellipse(0, 0, bw * .97, bh * .9, 0, PI * .55, PI * .95); c.stroke();
+  c.restore();
+}
+
+function drawBeanie(c, x, y, R, col, tilt) {
+  c.save(); c.translate(x, y - R * .2); c.rotate(tilt * .5); c.scale(.94, 1);
+  const dome = () => {
+    c.beginPath(); c.moveTo(-R * 1.0, -R * .34);
+    c.bezierCurveTo(-R * 1.06, -R * 1.22, -R * .46, -R * 1.5, 0, -R * 1.5);
+    c.bezierCurveTo(R * .46, -R * 1.5, R * 1.06, -R * 1.22, R * 1.0, -R * .34);
+    c.quadraticCurveTo(0, -R * .1, -R * 1.0, -R * .34); c.closePath();
+  };
+  const g = c.createLinearGradient(-R, 0, R, 0);
+  g.addColorStop(0, col.base); g.addColorStop(1, col.dark);
+  dome(); c.fillStyle = g; c.fill();
+  // 織紋
+  c.save(); dome(); c.clip();
+  c.strokeStyle = col.cuff; c.lineWidth = Math.max(1, R * .075); c.lineJoin = 'round'; c.globalAlpha = .9;
+  c.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const px = -R * 1.05 + i * R * .175, py = -R * (.86 + .1 * Math.cos(px / R * 1.5)) + (i % 2 ? -R * .09 : R * .09);
+    i ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.stroke(); c.restore();
+  // 反摺的帽緣
+  c.beginPath(); c.moveTo(-R * 1.05, -R * .3); c.quadraticCurveTo(0, -R * .04, R * 1.05, -R * .3);
+  c.lineTo(R * 1.02, -R * .63); c.quadraticCurveTo(0, -R * .4, -R * 1.02, -R * .63); c.closePath();
+  c.fillStyle = col.cuff; c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.13)'; c.lineWidth = Math.max(.6, R * .035);
+  c.beginPath();
+  for (let i = -5; i <= 5; i++) {
+    const px = i * R * .18, k = 1 - (px / R) * (px / R);
+    c.moveTo(px, -R * .3 + R * .13 * k - R * .01); c.lineTo(px * .97, -R * .63 + R * .115 * k + R * .01);
+  }
+  c.stroke();
+  // 毛球
+  c.fillStyle = col.pom;
+  c.beginPath();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; c.moveTo(R * .1 * Math.cos(a) + R * .14, -R * 1.56 + R * .1 * Math.sin(a)); c.arc(R * .1 * Math.cos(a), -R * 1.56 + R * .1 * Math.sin(a), R * .14, 0, TAU); }
+  c.fill();
+  c.fillStyle = 'rgba(0,0,0,.08)'; c.beginPath(); c.arc(R * .06, -R * 1.5, R * .13, 0, TAU); c.fill();
+  c.restore();
+}
+
+function drawScarf(c, x, y, R, col, side, sway) {
+  const y0 = y + R * .72;
+  c.save(); c.translate(x, 0);
+  // 垂下來的兩條尾巴
+  const kx = side * R * .44, ky = y0 + R * .14;
+  const tail = (off, len, w, fill, sw) => {
+    const bx = kx + off + sw;
+    c.beginPath(); c.moveTo(kx + off - w, ky); c.quadraticCurveTo(kx + off - w + sw * .2, ky + len * .5, bx - w * 1.05, ky + len);
+    c.lineTo(bx + w * 1.05, ky + len); c.quadraticCurveTo(kx + off + w + sw * .2, ky + len * .5, kx + off + w, ky); c.closePath();
+    c.fillStyle = fill; c.fill();
+    c.save(); c.clip(); c.fillStyle = col.stripe; c.globalAlpha = .9;
+    c.fillRect(bx - w * 2, ky + len * .66, w * 4, len * .1); c.fillRect(bx - w * 2, ky + len * .82, w * 4, len * .07);
+    c.restore();
+    c.strokeStyle = fill; c.lineWidth = Math.max(.7, R * .028); c.lineCap = 'round';
+    c.beginPath();
+    for (let i = -2; i <= 2; i++) { c.moveTo(bx + i * w * .45, ky + len); c.lineTo(bx + i * w * .5 + sw * .08, ky + len + R * .1); }
+    c.stroke();
+  };
+  tail(-side * R * .12, R * .72, R * .13, col.dark, sway * .7);
+  // 圍一圈的部分
+  const band = () => {
+    c.beginPath(); c.moveTo(-R * .8, y0 - R * .2); c.quadraticCurveTo(0, y0 + R * .1, R * .8, y0 - R * .2);
+    c.quadraticCurveTo(R * .93, y0 - R * .04, R * .84, y0 + R * .1);
+    c.quadraticCurveTo(0, y0 + R * .46, -R * .84, y0 + R * .1);
+    c.quadraticCurveTo(-R * .93, y0 - R * .04, -R * .8, y0 - R * .2); c.closePath();
+  };
+  band(); c.fillStyle = col.base; c.fill();
+  c.save(); band(); c.clip();
+  c.fillStyle = col.stripe; c.globalAlpha = .85;
+  for (let i = -4; i <= 4; i++) { c.save(); c.translate(i * R * .22, y0); c.rotate(-i * .09); c.fillRect(-R * .035, -R * .5, R * .07, R); c.restore(); }
+  c.globalAlpha = 1;
+  const g = c.createLinearGradient(-R * .9, 0, R * .9, 0);
+  g.addColorStop(0, 'rgba(0,0,0,.3)'); g.addColorStop(.28, 'rgba(0,0,0,0)'); g.addColorStop(.72, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)');
+  c.fillStyle = g; c.fillRect(-R, y0 - R * .5, R * 2, R);
+  c.restore();
+  tail(side * R * .04, R * .95, R * .15, col.base, sway);
+  // 結
+  c.fillStyle = col.dark; rr(c, kx - R * .15, ky - R * .1, R * .32, R * .3, R * .09); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.14)'; rr(c, kx - R * .11, ky - R * .07, R * .14, R * .1, R * .04); c.fill();
+  c.restore();
+}
+
+// 配件畫在雪球上
+function drawDeco(c, L, d, st) {
+  const R = L.R, x = L.x + d.ax * R, y = L.y + d.ay * R;
+  const age = time - d.t0, pop = age < .32 ? Math.max(.05, backOut(age / .32)) : 1;
+  switch (d.type) {
+    case 'coal': case 'button': {
+      const s = Math.max(1.5, d.size * R) * pop, q = hypot(d.ax, d.ay);
+      const f = Math.sqrt(Math.max(.2, 1 - q * q)), a = Math.atan2(d.ay, d.ax);
+      c.save(); c.translate(x, y); c.rotate(a); c.scale(f, 1); c.rotate(-a);
+      if (st && st.blink && d.ay < .12) c.scale(1, .14);
+      if (d.type === 'coal') drawCoal(c, 0, 0, s, d.seed); else drawButton(c, 0, 0, s, BTN[d.v]);
+      c.restore(); break;
+    }
+    case 'carrot': {
+      const sg = d.ax >= -.04 ? 1 : -1;
+      let dx = sg * (.55 + Math.abs(d.ax) * .9), dy = .16 + d.ay * .25;
+      const l = hypot(dx, dy); dx /= l; dy /= l;
+      drawCarrot(c, x, y, dx, dy, R * (.74 + .2 * Math.abs(d.ax)) * pop, Math.max(1.6, R * .14)); break;
+    }
+    case 'twig': {
+      const base = d.side > 0 ? -.42 : PI + .42;
+      const ang = base + d.jit * d.side + Math.sin(time * 1.7 + d.seed) * .02 + wind * .0007;
+      drawTwig(c, x, y, ang, R * 1.45 * pop, Math.max(1.6, R * .11), d.seed); break;
+    }
+    case 'tophat': case 'beanie': {
+      const ty = L.y - R * .8;
+      c.save(); c.translate(L.x, ty); c.scale(pop, pop); c.translate(-L.x, -ty);
+      if (d.type === 'tophat') drawTopHat(c, L.x, L.y, R, d.tilt, HATBAND[d.v]); else drawBeanie(c, L.x, L.y, R, BEANIE[d.v], d.tilt);
+      c.restore(); break;
+    }
+    case 'scarf': {
+      const sway = (Math.sin(time * 2 + d.seed) * .05 + wind * .0045) * R;
+      const sy = L.y + R * .72;
+      c.save(); c.translate(L.x, sy); c.scale(pop, pop); c.translate(-L.x, -sy);
+      drawScarf(c, L.x, L.y, R, SCARF[d.v], d.side, sway);
+      c.restore(); break;
+    }
+  }
+}
+
+// 配件單獨畫（配件列的圖示、拖曳中、掉落中）
+function drawDecoFree(c, d, x, y, R) {
+  const V = { x, y, R }, k = { ...d, ax: 0, ay: 0, t0: -9 };
+  switch (d.type) {
+    case 'coal': drawCoal(c, x, y, Math.max(3, .13 * R * 2.4), d.seed); break;
+    case 'button': drawButton(c, x, y, Math.max(3, .12 * R * 2.4), BTN[d.v]); break;
+    case 'carrot': drawCarrot(c, x - R * .62, y - R * .3, .9, .436, R * 1.4, R * .3); break;
+    case 'twig': drawTwig(c, x - R * .62, y + R * .56, -.72, R * 1.6, R * .19, d.seed || 5); break;
+    case 'tophat': V.y = y + R * 1.22; k.tilt = 0; drawDeco(c, V, k); break;
+    case 'beanie': V.y = y + R * 1.1; k.tilt = 0; drawDeco(c, V, k); break;
+    case 'scarf': V.y = y - R * .95; k.side = 1; drawDeco(c, V, k); break;
+  }
+}
+
+function paintTray() {
+  if (!trayEl) return;
+  trayEl.querySelectorAll('button').forEach(btn => {
+    const cv = btn.firstElementChild, type = btn.dataset.item, S = 44, dpr = Math.min(devicePixelRatio || 1, 3);
+    cv.width = S * dpr; cv.height = S * dpr;
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(S / 2, S / 2);
+    const d = { type, v: nextVar[type] || 0, seed: 12, tilt: 0, jit: 0, size: .12, side: 1 };
+    const R = { coal: 40, button: 40, carrot: 18, twig: 17, tophat: 19, beanie: 16.5, scarf: 18.5 }[type];
+    drawDecoFree(c, d, 0, type === 'beanie' ? 2 : 0, R);
+  });
+}
+
+// 配件落在這顆雪球上時該放在哪裡
+function placeOn(st, bi, d, hx, hy) {
+  const L = layout(st)[bi], isHead = bi === st.balls.length - 1, p = {};
+  let ax = (hx - L.x) / L.R, ay = (hy - L.y) / L.R;
+  const lim = m => { const l = hypot(ax, ay); if (l > m) { ax *= m / l; ay *= m / l; } };
+  switch (d.type) {
+    case 'coal': lim(.86); p.size = isHead ? (ay > .22 ? .072 : .12) : .1; break;
+    case 'button': lim(.84); p.size = .115; break;
+    case 'carrot': lim(.55); break;
+    case 'twig': p.side = ax >= 0 ? 1 : -1; ay = clamp(ay, -.4, .3); ax = p.side * Math.sqrt(.64 - ay * ay); break;
+    case 'scarf': p.side = hx < L.x ? -1 : 1; ax = 0; ay = 0; break;
+    default: ax = 0; ay = 0;
+  }
+  p.ax = ax; p.ay = ay; return p;
+}
+
+function decoTarget(type, hx, hy) {
+  for (const st of frontFirst()) {
+    if (st.carried) continue;
+    const lay = layout(st), n = lay.length;
+    if (type === 'tophat' || type === 'beanie') {
+      const L = lay[n - 1];
+      if (Math.abs(hx - L.x) < L.R * 1.15 && hy > L.y - L.R * 2.4 && hy < L.y + L.R * .5) return { st, bi: n - 1 };
+      continue;
+    }
+    if (type === 'scarf') {
+      if (n < 2) continue;
+      for (let i = 0; i < n; i++) if (hypot(hx - lay[i].x, hy - lay[i].y) < lay[i].R * 1.1) return { st, bi: n - 1 };
+      continue;
+    }
+    const m = type === 'twig' ? 1.2 : 1.02;
+    for (let i = n - 1; i >= 0; i--) if (hypot(hx - lay[i].x, hy - lay[i].y) < lay[i].R * m) return { st, bi: i };
+  }
+  return null;
+}
+
+function attach(st, bi, d, hx, hy) {
+  const b = st.balls[bi];
+  Object.assign(d, placeOn(st, bi, d, hx, hy));
+  if (d.type === 'tophat' || d.type === 'beanie') dropDecos(st, bi, o => o.type === 'tophat' || o.type === 'beanie');
+  if (d.type === 'scarf') dropDecos(st, bi, o => o.type === 'scarf');
+  d.t0 = time;
+  b.decos.push(d);
+  b.decos.sort((p, q) => ZORDER[p.type] - ZORDER[q.type]);
+  const L = layout(st)[bi];
+  sparks(L.x + d.ax * L.R, L.y + d.ay * L.R - (ZORDER[d.type] === 4 ? L.R : 0), 4, 14 * U);
+  st.wobV += (rand() - .5) * 2.4; st.sqV += .8;
+  focus = st; sfx.tick(); refresh(st);
+}
+
+// 配件掉下來
+function dropDecos(st, bi, test) {
+  const b = st.balls[bi], L = layout(st)[bi], keep = [];
+  for (const d of b.decos) {
+    if (test && !test(d)) { keep.push(d); continue; }
+    const up = ZORDER[d.type] === 4 ? -L.R : d.type === 'scarf' ? L.R * .8 : 0;
+    particles.push({ k: 'deco', d, x: L.x + d.ax * L.R, y: L.y + d.ay * L.R + up, vx: (rand() - .5) * 220, vy: -140 - rand() * 140, rot: 0, vr: (rand() - .5) * 9, R: L.R * .62, life: 0, max: .9, g: 900 });
+  }
+  b.decos = keep;
+}
+
+function decoAt(px, py) {
+  for (const st of frontFirst()) {
+    if (st.carried) continue;
+    const lay = layout(st);
+    for (let bi = lay.length - 1; bi >= 0; bi--) {
+      const L = lay[bi], ds = st.balls[bi].decos, R = L.R;
+      for (let di = ds.length - 1; di >= 0; di--) {
+        const d = ds[di], x = L.x + d.ax * R, y = L.y + d.ay * R;
+        let hit = false;
+        switch (d.type) {
+          case 'coal': case 'button': hit = hypot(px - x, py - y) < Math.max(d.size * R * 1.4, pointer.touch ? 12 : 7); break;
+          case 'carrot': {
+            const sg = d.ax >= -.04 ? 1 : -1; let dx = sg * (.55 + Math.abs(d.ax) * .9), dy = .16 + d.ay * .25; const l = hypot(dx, dy);
+            hit = segDist(px, py, x, y, x + dx / l * R * .8, y + dy / l * R * .8) < Math.max(R * .18, 10); break;
+          }
+          case 'twig': {
+            const a = d.side > 0 ? -.42 + d.jit : PI + .42 - d.jit;
+            hit = segDist(px, py, x, y, x + Math.cos(a) * R * 1.45, y + Math.sin(a) * R * 1.45) < 10 && hypot(px - L.x, py - L.y) > R * .7; break;
+          }
+          case 'tophat': hit = Math.abs(px - L.x) < R * .8 && py > L.y - R * 1.85 && py < L.y - R * .62; break;
+          case 'beanie': hit = Math.abs(px - L.x) < R * .95 && py > L.y - R * 1.85 && py < L.y - R * .55; break;
+          case 'scarf': hit = Math.abs(px - L.x) < R * .9 && Math.abs(py - (L.y + R * .82)) < R * .22; break;
+        }
+        if (hit) return { st, bi, di };
+      }
+    }
+  }
+  return null;
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return hypot(px - ax - dx * t, py - ay - dy * t);
+}
+
+function ballAt(px, py) {
+  for (const st of frontFirst()) {
+    if (st.carried) continue;
+    const lay = layout(st), single = lay.length === 1;
+    for (let i = lay.length - 1; i >= 0; i--) {
+      const L = lay[i];
+      if (hypot(px - L.x, py - L.y) < (single ? Math.max(L.R, pointer.touch ? 22 : 13) : L.R)) return { st, i };
+    }
+  }
+  return null;
+}
+
+/* ───────────── 雪人完成判定 ───────────── */
+function isAlive(st) {
+  const n = st.balls.length; if (n < 2) return false;
+  const hd = st.balls[n - 1].decos;
+  return hd.filter(d => d.type === 'coal' || d.type === 'button').length >= 2 && hd.some(d => d.type === 'carrot');
+}
+let everAlive = false;
+function refresh(st) {
+  const a = isAlive(st);
+  if (a && !st.alive) {
+    st.alive = true; st.hopT = 0; st.blinkAt = time + 1.2;
+    const lay = layout(st), L = lay[lay.length - 1];
+    sparks(L.x, L.y, 16, L.R * 2.2); sfx.chime();
+    flashHint(everAlive ? '又完成一個雪人' : '完成了！帽子、圍巾、樹枝手臂也可以加上去', 4.2);
+    everAlive = true;
+  } else if (!a) st.alive = false;
+  const n = stacks.filter(s => s.alive).length;
+  countEl.textContent = n ? `雪人 × ${n}` : '還沒有雪人';
+}
+
+function land(st, b, v) {
+  const lay = layout(st), i = st.balls.indexOf(b), L = lay[i], k = clamp(v / 700, .5, 2);
+  st.sqV += 3.2 * k; st.wobV += (rand() - .5) * 5 * k;
+  puffs(L.x, L.y + L.R * .8, 10, L.R * 1.6, 60);
+  sfx.thump(clamp(k * .6, .3, 1));
+  if (i === 0) {
+    carve(st.x, st.y, L.R);
+    dropDecos(st, 0, d => d.type === 'scarf');
+  }
+  refresh(st);
+}
+
+function burst(st, bi) {
+  const L = layout(st)[bi];
+  dropDecos(st, bi);
+  chunks(L.x, L.y, L.R);
+  puffs(L.x, L.y, 12, L.R * 1.4, 90);
+  st.balls.splice(bi, 1);
+  if (!st.balls.length) removeStack(st); else { st.wobV += 4; refresh(st); }
+  sfx.pff(); refresh(st);
+}
+
+/* ───────────── 粒子 ───────────── */
+const particles = [];
+function puffs(x, y, n, spread, up) {
+  for (let i = 0; i < n; i++) particles.push({ k: 'puff', x: x + (rand() - .5) * spread * .5, y, vx: (rand() - .5) * spread * 2, vy: -rand() * up, life: 0, max: .45 + rand() * .5, s: (3 + rand() * 6) * U, g: 60 });
+}
+function chunks(x, y, R) {
+  const n = clamp(R * .5 | 0, 8, 26);
+  for (let i = 0; i < n; i++) {
+    const a = rand() * TAU, q = rand() * R * .8, v = 120 + rand() * 260;
+    particles.push({ k: 'chunk', x: x + Math.cos(a) * q, y: y + Math.sin(a) * q, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, life: 0, max: .6 + rand() * .5, s: Math.max(1.5, R * (.05 + rand() * .11)), g: 1100 });
+  }
+}
+function sparks(x, y, n, spread) {
+  for (let i = 0; i < n; i++) {
+    const a = rand() * TAU, q = rand() * spread;
+    particles.push({ k: 'spark', x: x + Math.cos(a) * q, y: y + Math.sin(a) * q * .8, vx: Math.cos(a) * 20, vy: -20 - rand() * 40, life: -rand() * .25, max: .7 + rand() * .6, s: (2.5 + rand() * 4) * U, g: 0, warm: rand() < .4 });
+  }
+}
+function star(c, x, y, r) {
+  c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r);
+  c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
+}
+
+/* ───────────── 天氣：雪花、星星、炊煙、雪地反光 ───────────── */
+const flakes = [], starsArr = [], glints = [], smoke = [];
+function seedWeather() {
+  const R = rng(99);
+  flakes.length = 0;
+  const n = clamp(W * H / 8200, 50, 230) * (reduceMotion ? .4 : 1) | 0;
+  for (let i = 0; i < n; i++) {
+    const z = rand();
+    flakes.push({ x: rand() * W, y: rand() * H, z, r: (.7 + z * z * 2.5) * (.8 + U * .3), vy: 16 + z * 62, ph: rand() * TAU, sf: .6 + rand() * 1.2, amp: 6 + rand() * 16, vx: 0 });
+  }
+  starsArr.length = 0;
+  for (let i = 0; i < 120; i++) starsArr.push({ x: R() * W, y: R() * HORIZON * .92, r: .5 + R() * 1.1, ph: R() * TAU, sp: .6 + R() * 1.8 });
+  glints.length = 0;
+  for (let i = 0; i < 46; i++) glints.push({ x: R() * W, y: HORIZON + 14 + R() * (H - HORIZON - 14), ph: R() * TAU, sp: .5 + R() * 1.2 });
+  smoke.length = 0;
+}
+
+/* ───────────── 聲音（全部即時合成，不載入任何檔案） ───────────── */
+const snd = { ctx: null, on: store.get('sound', '1') === '1' };
+function audioInit() {
+  if (snd.ctx) { if (snd.ctx.state === 'suspended') snd.ctx.resume(); return; }
+  if (!snd.on) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const a = snd.ctx = new AC();
+  snd.master = a.createGain(); snd.master.gain.value = .6; snd.master.connect(a.destination);
+  const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), ch = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + .06 * w) / 1.06; ch[i] = w * .45 + last * 3; }
+  snd.noise = buf;
+  const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+  snd.rollF = a.createBiquadFilter(); snd.rollF.type = 'bandpass'; snd.rollF.frequency.value = 900; snd.rollF.Q.value = .7;
+  snd.rollG = a.createGain(); snd.rollG.gain.value = 0;
+  src.connect(snd.rollF); snd.rollF.connect(snd.rollG); snd.rollG.connect(snd.master); src.start();
+}
+function blip(f0, f1, dur, vol, type, delay) {
+  const a = snd.ctx; if (!a || !snd.on) return;
+  const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(snd.master); o.start(t); o.stop(t + dur + .05);
+}
+function noiseBurst(dur, freq, vol) {
+  const a = snd.ctx; if (!a || !snd.on) return;
+  const t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = snd.noise; f.type = 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(snd.master); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+const sfx = {
+  roll(speed, size) {
+    if (!snd.ctx) return;
+    const t = snd.ctx.currentTime, v = snd.on ? clamp(speed / 520, 0, 1) * .2 * (.5 + Math.random() * .5) : 0;
+    snd.rollG.gain.setTargetAtTime(v, t, .05); snd.rollF.frequency.setTargetAtTime(1350 - 850 * size, t, .1);
+  },
+  thump(v) { blip(190, 70, .16, .34 * v); noiseBurst(.13, 900, .22 * v); },
+  tick() { blip(1500, 1050, .06, .07, 'triangle'); },
+  chime() { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => { blip(f, f, .95, .085, 'sine', i * .085); blip(f * 2.01, f * 2.01, .5, .02, 'sine', i * .085); }); },
+  pff() { noiseBurst(.3, 1600, .28); },
+};
+
+/* ───────────── 提示文字 ───────────── */
+let flash = null, hintText = '', hintTick = 0;
+function flashHint(text, secs) { flash = { text, until: time + (secs || 2.6) }; }
+function contextHint() {
+  if (!helpEl.hidden) return '';
+  const multi = stacks.filter(s => s.balls.length > 1 && !s.carried), lone = stacks.filter(s => s.balls.length === 1 && !s.carried);
+  if (!stacks.length) return '在雪地上按住拖曳，滾出一顆雪球';
+  if (!multi.length) {
+    if (lone.length < 2) return (lone[0] && lone[0].balls[0].r < 36) ? '按住雪球拖著滾，雪球會越滾越大' : '在旁邊的雪地上，再滾一顆小一點的雪球';
+    return '把小雪球拖到大雪球上，疊起來';
+  }
+  if (everAlive) return '';
+  return multi.some(s => s.balls.some(b => b.decos.length)) ? '頭上要有兩顆眼睛和一個胡蘿蔔鼻子' : '從下面拖配件到雪人身上，點一下也能自動裝上';
+}
+function updateHint(dt) {
+  hintTick -= dt; if (hintTick > 0) return; hintTick = .25;
+  if (flash && time > flash.until) flash = null;
+  const t = flash ? flash.text : contextHint();
+  if (t !== hintText) {
+    hintText = t;
+    if (t) { hintEl.textContent = t; hintEl.classList.add('show'); } else hintEl.classList.remove('show');
+  }
+}
+
+/* ───────────── 指標互動 ───────────── */
+const pointer = { x: -999, y: -999, id: null, touch: false, px: 0, py: 0, v: 0 };
+let drag = null, tap = null, lastTap = null;
+
+function setPointer(e) {
+  const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  if (tap) tap.moved += hypot(dx, dy);
+}
+
+function startRoll(st, px, py, existing) {
+  const L = layout(st)[0];
+  drag = { type: 'roll', st, offX: L.x - px, offY: L.y - py, liftT: 0, cand: null, last: null, moved: 0, speed: 0, existing, rejected: null };
+}
+function startCarry(st, px, py) {
+  const lay = layout(st), L = lay[lay.length - 1];
+  let ns = st, from = null;
+  if (st.balls.length > 1) { // 從雪人身上拿下最上面那顆
+    const b = st.balls.pop();
+    b.ox = b.oy = 0; b.falling = false;
+    ns = addStack(st.x, st.y, b); from = st;
+    st.wobV += 2.5; refresh(st);
+  }
+  ns.carried = true; ns.disp = { x: L.x, y: L.y, R: L.R };
+  drag = { type: 'carry', st: ns, offX: L.x - px, offY: L.y - py, gy0: ns.y, py0: py, liftT: from ? 1 : 0, rise: from ? 1 : 0, ground: !from, cand: from, last: from, moved: 0, speed: 0, rejected: null };
+}
+
+function updateBallDrag(dt) {
+  const d = drag, st = d.st, b = st.balls[0];
+  let s = scaleAt(st.y) * U, R = b.r * s;
+  const tcx = pointer.x + d.offX; let tcy = pointer.y + d.offY;
+  // 找可以疊上去的對象
+  const ready = d.type === 'carry' || d.moved > 12 || d.existing;
+  const hit = ready ? findSeat(d, st, b, tcx, tcy) : { ok: null, tooBig: null };
+  d.cand = hit.ok; if (hit.ok) d.last = hit.ok;
+  if (hit.tooBig && !hit.ok) {
+    if (d.rejected !== hit.tooBig) { d.rejected = hit.tooBig; hit.tooBig.wobV += 3.5; flashHint('小一點的雪球才疊得上去'); }
+  } else d.rejected = null;
+  d.liftT = clamp(d.liftT + (d.cand ? 1 : -1) * dt * 7, 0, 1);
+
+  let px, py;
+  if (d.type === 'roll') {
+    const k = 1 - Math.exp(-dt * lerp(18, 7, b.r / R_MAX));
+    const [nx, ny] = constrain(st, st.x + (tcx - st.x) * k, st.y + (tcy + R * SINK - st.y) * k, R, d.cand);
+    if (d.liftT < .25) {
+      const before = b.r, dist = rollTo(st, b, nx, ny);
+      d.moved += dist;
+      d.speed = lerp(d.speed, dist / Math.max(dt, .001), .3);
+      if (dist > .4 && rand() < d.speed / 900) {
+        const a = Math.atan2(ny - st.y, nx - st.x) + PI;
+        particles.push({ k: 'puff', x: st.x + (rand() - .5) * R, y: st.y - R * .1, vx: Math.cos(a) * 30 + (rand() - .5) * 50, vy: -20 - rand() * 50, life: 0, max: .4 + rand() * .3, s: (2 + rand() * 4) * U * (0.6 + b.r / R_MAX), g: 80 });
+      }
+      if (b.r > before) st.sq = Math.min(st.sq + .004, .05);
+    } else { st.x = nx; st.y = ny; d.speed *= .8; }
+    s = scaleAt(st.y) * U; R = b.r * s;
+    px = st.x; py = st.y - R * SINK;
+  } else {
+    const k = 1 - Math.exp(-dt * 22);
+    const gy = clamp(d.gy0 + (pointer.y - d.py0), PLAY_TOP, PLAY_BOTTOM);
+    st.x += (clamp(tcx, R * .8, W - R * .8) - st.x) * k; st.y += (gy - st.y) * k;
+    s = scaleAt(st.y) * U; R = b.r * s;
+    tcy = Math.min(tcy, st.y - R * SINK);
+    d.rise = Math.min(1, d.rise + dt * 7);
+    px = clamp(tcx, R * .8, W - R * .8); py = tcy - (d.ground ? smooth(d.rise) * R * .4 : 0);
+    d.moved += 1;
+  }
+  let pR = R;
+  const c = d.cand || d.last;
+  if (d.liftT > 0 && c && stacks.includes(c)) {
+    const seat = seatPos(c, b), t = smooth(d.liftT);
+    px = lerp(px, seat.x, t); py = lerp(py, seat.y - seat.R * .3, t); pR = lerp(pR, seat.R, t);
+  }
+  st.disp = { x: px, y: py, R: pR };
+  st.sortY = d.cand && d.liftT > .3 ? d.cand.y + .5 : st.y;
+  sfx.roll(d.type === 'roll' && d.liftT < .25 ? d.speed : 0, b.r / R_MAX);
+}
+
+function endBallDrag(d) {
+  const st = d.st, b = st.balls[0], disp = st.disp || layout(st)[0];
+  st.disp = null; st.sortY = null;
+  sfx.roll(0, .5);
+  if (d.cand && stacks.includes(d.cand)) {
+    const c = d.cand;
+    removeStack(st);
+    dropDecos(c, c.balls.length - 1, o => o.type === 'tophat' || o.type === 'beanie');
+    b.ox = b.oy = 0;
+    c.balls.push(b);
+    const lay = layout(c), L = lay[lay.length - 1];
+    b.ox = disp.x - L.x; b.oy = Math.min(-1, disp.y - L.y); b.ov = 0; b.falling = true;
+    focus = c;
+    return;
+  }
+  if (d.type === 'roll') {
+    if (!d.existing && b.r < R_START * 1.25) { // 只是點了一下：不留下小雪粒
+      puffs(st.x, st.y, 5, 16 * U, 40); removeStack(st);
+    }
+    return;
+  }
+  // 抱著的雪球放回雪地
+  st.carried = false;
+  let R = b.r * U * scaleAt(st.y);
+  [st.x, st.y] = constrain(st, st.x, st.y, R, null);
+  R = b.r * U * scaleAt(st.y);
+  b.ox = disp.x - st.x; b.oy = Math.min(-1, disp.y - (st.y - R * SINK)); b.ov = 0; b.falling = true;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (pointer.id !== null || (e.button !== undefined && e.button > 0)) return;
+  audioInit(); closeHelp();
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  pointer.id = e.pointerId; pointer.touch = e.pointerType === 'touch';
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  const px = pointer.x, py = pointer.y, now = performance.now();
+  tap = { x: px, y: py, t: now, moved: 0 };
+  drag = { type: 'none' };
+  const hb = ballAt(px, py);
+  // 連點兩下：把雪球拍散
+  if (hb && lastTap && now - lastTap.t < 340 && hypot(px - lastTap.x, py - lastTap.y) < 28) {
+    lastTap = null; tap = null;
+    burst(hb.st, hb.st.balls.length - 1); return;
+  }
+  const hd = decoAt(px, py);
+  if (hd) {
+    const d = hd.st.balls[hd.bi].decos.splice(hd.di, 1)[0];
+    drag = { type: 'deco', deco: d, fromTray: false, hx: px, hy: py, target: null, place: null };
+    refresh(hd.st); return;
+  }
+  if (hb) {
+    const { st, i } = hb;
+    if (st.balls.length === 1 && !st.balls[0].decos.length) startRoll(st, px, py, true);
+    else if (i === st.balls.length - 1) drag = { type: 'pending', st, sx: px, sy: py }; // 拖動超過一點距離才抱起來
+    else st.wobV += (px < st.x ? 1 : -1) * 3.5;
+    return;
+  }
+  if (py >= PLAY_TOP - 8 * U && py <= PLAY_BOTTOM + 12) {
+    if (countBalls() >= MAX_BALLS) { flashHint('雪地上的雪球太多了，先連點兩下拍散幾顆'); return; }
+    const R = R_START * U * scaleAt(py);
+    const st = addStack(clamp(px, R, W - R), clamp(py + R * SINK, PLAY_TOP, PLAY_BOTTOM), makeBall(R_START));
+    carve(st.x, st.y, R);
+    startRoll(st, px, py, false);
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (pointer.id === null) {
+    if (e.pointerType === 'mouse' && e.target === canvas) {
+      const x = e.clientX, y = e.clientY; pointer.x = x; pointer.y = y;
+      canvas.style.cursor = (decoAt(x, y) || ballAt(x, y)) ? 'grab' : (y >= PLAY_TOP && y <= PLAY_BOTTOM ? 'crosshair' : 'default');
+    }
+    return;
+  }
+  if (e.pointerId !== pointer.id) return;
+  setPointer(e);
+  const d = drag; if (!d) return;
+  if (d.type === 'pending' && tap && tap.moved > 8 && stacks.includes(d.st)) startCarry(d.st, d.sx, d.sy);
+  if (d.type !== 'none') canvas.style.cursor = 'grabbing';
+});
+
+function onUp(e) {
+  if (e.pointerId !== pointer.id) return;
+  setPointer(e);
+  const d = drag, now = performance.now();
+  const wasTap = !!tap && tap.moved < 8 && now - tap.t < 420;
+  drag = null; pointer.id = null;
+  canvas.style.cursor = 'default';
+  if (d) {
+    if (d.type === 'roll' || d.type === 'carry') endBallDrag(d);
+    else if (d.type === 'deco') endDecoDrag(d, wasTap);
+  }
+  lastTap = wasTap && tap ? { x: tap.x, y: tap.y, t: now } : null;
+  tap = null;
+}
+window.addEventListener('pointerup', onUp);
+window.addEventListener('pointercancel', onUp);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+/* 配件的拖曳 */
+function updateDecoDrag() {
+  const d = drag;
+  const lift = pointer.touch && tap ? Math.min(1, tap.moved / 30) * 40 : 0;
+  d.hx = pointer.x; d.hy = pointer.y - lift;
+  d.target = decoTarget(d.deco.type, d.hx, d.hy);
+  d.place = d.target ? placeOn(d.target.st, d.target.bi, d.deco, d.hx, d.hy) : null;
+}
+function endDecoDrag(d, wasTap) {
+  if (d.btn) d.btn.classList.remove('held');
+  if (d.fromTray && wasTap) { autoPlace(d.deco.type, d.deco); return; }
+  const lift = pointer.touch && tap ? Math.min(1, tap.moved / 30) * 40 : 0;
+  const hx = pointer.x, hy = pointer.y - lift, t = decoTarget(d.deco.type, hx, hy);
+  if (t) { attach(t.st, t.bi, d.deco, hx, hy); return; }
+  if (d.fromTray && hy > PLAY_BOTTOM) return; // 放回配件列
+  if (d.deco.type === 'scarf' && stacks.length) flashHint('圍巾要繫在頭和身體之間，先疊兩顆雪球');
+  particles.push({ k: 'deco', d: d.deco, x: hx, y: hy, vx: (rand() - .5) * 60, vy: -60, rot: 0, vr: (rand() - .5) * 6, R: 26 * U, life: 0, max: .7, g: 1100 });
+}
+
+trayEl.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    if (pointer.id !== null) return;
+    e.preventDefault(); audioInit(); closeHelp();
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    pointer.id = e.pointerId; pointer.touch = e.pointerType === 'touch';
+    try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
+    tap = { x: pointer.x, y: pointer.y, t: performance.now(), moved: 0 };
+    drag = { type: 'deco', deco: newDeco(btn.dataset.item), fromTray: true, btn, hx: pointer.x, hy: pointer.y, target: null, place: null };
+    btn.classList.add('held');
+  });
+  btn.addEventListener('click', e => { if (e.detail === 0) autoPlace(btn.dataset.item, newDeco(btn.dataset.item)); }); // 鍵盤操作
+});
+
+/* 點一下配件：自動裝到最近在堆的雪人上 */
+const SLOTS = {
+  eyes: [[-.3, -.16], [.3, -.16]],
+  mouth: [[-.34, .34], [-.18, .44], [0, .48], [.18, .44], [.34, .34]],
+  body: [[0, -.36], [0, 0], [0, .36]],
+};
+function pickFocus() {
+  if (focus && stacks.includes(focus) && !focus.carried) return focus;
+  let best = null;
+  for (const s of stacks) {
+    if (s.carried) continue;
+    if (!best || s.balls.length > best.balls.length || (s.balls.length === best.balls.length && s.balls[0].r > best.balls[0].r)) best = s;
+  }
+  return best;
+}
+function autoPlace(type, d) {
+  const st = pickFocus();
+  if (!st) { flashHint('先在雪地上滾出雪球，再來裝飾'); return; }
+  const n = st.balls.length, head = n - 1, torso = Math.max(0, n - 2), lay = layout(st);
+  const at = (bi, ax, ay) => attach(st, bi, d, lay[bi].x + ax * lay[bi].R, lay[bi].y + ay * lay[bi].R);
+  const free = (bi, list) => list.find(([x, y]) => !st.balls[bi].decos.some(o => (o.type === 'coal' || o.type === 'button') && hypot(o.ax - x, o.ay - y) < .17));
+  const nope = () => { st.wobV += 4; flashHint('這個位置已經放滿了，可以直接拖到想放的地方'); };
+  let s;
+  switch (type) {
+    case 'coal':
+      if ((s = free(head, SLOTS.eyes))) return at(head, s[0], s[1]);
+      if ((s = free(head, SLOTS.mouth))) return at(head, s[0], s[1]);
+      if (n > 1 && (s = free(torso, SLOTS.body))) return at(torso, s[0], s[1]);
+      return nope();
+    case 'button':
+      if (n > 1 && (s = free(torso, SLOTS.body))) return at(torso, s[0], s[1]);
+      if ((s = free(head, SLOTS.eyes))) return at(head, s[0], s[1]);
+      return nope();
+    case 'carrot':
+      if (st.balls[head].decos.some(o => o.type === 'carrot')) return nope();
+      return at(head, .04, .08);
+    case 'twig': {
+      const tw = st.balls[torso].decos.filter(o => o.type === 'twig');
+      if (!tw.some(o => o.side < 0)) return at(torso, -.78, -.14);
+      if (!tw.some(o => o.side > 0)) return at(torso, .78, -.14);
+      return nope();
+    }
+    case 'tophat': case 'beanie': return at(head, 0, -.9);
+    case 'scarf':
+      if (n < 2) { st.wobV += 4; flashHint('圍巾要繫在頭和身體之間，先疊兩顆雪球'); return; }
+      return at(head, .3, .7);
+  }
+}
+
+/* ───────────── 更新 ───────────── */
+let smokeT = 0, resetQ = null, resetT = 0, trailAcc = 0, frameN = 0;
+
+function update(dt) {
+  time += dt;
+  if (night !== nightTo) { night = clamp(night + Math.sign(nightTo - night) * dt / 1.1, 0, 1); if (Math.abs(night - nightTo) < .002) night = nightTo; mixPalette(); rowOn.fill(1); trailActive = true; }
+  wind = Math.sin(time * .13) * 20 + Math.sin(time * .31 + 1.3) * 11 + Math.sin(time * .9 + 4) * 4;
+
+  if (drag) {
+    if (drag.type === 'roll' || drag.type === 'carry') {
+      if (stacks.includes(drag.st)) updateBallDrag(dt); else drag = { type: 'none' };
+    } else if (drag.type === 'deco') updateDecoDrag();
+  }
+
+  // 雪球的掉落、擠壓、搖晃
+  for (const st of stacks.slice()) {
+    for (const b of st.balls) {
+      if (!b.falling) continue;
+      b.ov += 2800 * dt; b.oy += b.ov * dt; b.ox *= Math.exp(-dt * 16);
+      if (b.oy >= 0) { b.oy = 0; b.ox = 0; b.falling = false; land(st, b, b.ov); }
+    }
+    st.sqV += (-230 * st.sq - 14 * st.sqV) * dt; st.sq += st.sqV * dt;
+    st.wobV += (-190 * st.wob - 9 * st.wobV) * dt; st.wob += st.wobV * dt;
+    if (st.hopT >= 0) {
+      const before = st.hopT; st.hopT += dt;
+      if ((before < .42 && st.hopT >= .42) || st.hopT >= .78) { st.sqV += 3; puffs(st.x, st.y, 6, st.balls[0].r * U, 40); sfx.thump(.35); }
+      if (st.hopT >= .78) st.hopT = -1;
+    }
+    if (st.alive) {
+      if (time > st.blinkAt + .13) st.blinkAt = time + 2.2 + rand() * 3.5;
+      st.blink = time > st.blinkAt;
+    } else st.blink = false;
+  }
+
+  // 全部重來：一顆一顆拍散
+  if (resetQ) {
+    resetT -= dt;
+    if (resetT <= 0) {
+      resetT = .055;
+      const st = resetQ.find(s => stacks.includes(s) && s.balls.length);
+      if (st) burst(st, st.balls.length - 1); else { resetQ = null; everAlive = false; }
+    }
+  }
+
+  // 粒子
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life += dt;
+    if (p.life < 0) continue;
+    if (p.life > p.max) { particles.splice(i, 1); continue; }
+    p.vy += p.g * dt; p.x += (p.vx + (p.k === 'puff' ? wind * .5 : 0)) * dt; p.y += p.vy * dt;
+    if (p.k === 'puff') { p.vx *= Math.exp(-dt * 3); p.vy *= Math.exp(-dt * 2); }
+    if (p.k === 'deco') p.rot += p.vr * dt;
+  }
+
+  // 雪花
+  const moving = drag && drag.type !== 'none';
+  for (const f of flakes) {
+    f.y += f.vy * dt;
+    f.x += (wind * (.35 + f.z) + Math.sin(time * f.sf + f.ph) * f.amp + f.vx) * dt;
+    f.vx *= Math.exp(-dt * 2.5);
+    if (moving) {
+      const dx = f.x - pointer.x, dy = f.y - pointer.y, d2 = dx * dx + dy * dy;
+      if (d2 < 4900 && d2 > 1) { const d = Math.sqrt(d2); f.vx += dx / d * 260 * dt; f.y += dy / d * 40 * dt; }
+    }
+    if (f.y > H + 6) { f.y = -6; f.x = rand() * W; }
+    if (f.x < -10) f.x += W + 20; else if (f.x > W + 10) f.x -= W + 20;
+  }
+
+  // 炊煙
+  smokeT -= dt;
+  if (smokeT <= 0 && !reduceMotion) { smokeT = .28; smoke.push({ x: cabin.sx, y: cabin.sy, vx: (rand() - .5) * 6, life: 0, max: 3.2 + rand() * 1.4, s: (4 + rand() * 3) * U }); }
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const p = smoke[i]; p.life += dt;
+    if (p.life > p.max) { smoke.splice(i, 1); continue; }
+    p.y -= (15 + p.life * 3) * U * dt; p.x += (p.vx + wind * .45 * (p.life / p.max + .2)) * dt;
+  }
+
+  trailAcc += dt;
+  if (++frameN & 1) { updateTrail(trailAcc); trailAcc = 0; } // 雪痕每兩格畫面更新一次就夠
+  updateHint(dt);
+}
+
+/* ───────────── 繪製 ───────────── */
+function drawShadow(c, x, y, R, k) {
+  if (k <= .01) return;
+  c.save(); c.translate(x + R * .26, y - R * .02); c.scale(1, .33);
+  const g = c.createRadialGradient(0, 0, R * .15, 0, 0, R * 1.14);
+  g.addColorStop(0, rgba(cur.shadow, cur.shadowA * k)); g.addColorStop(.6, rgba(cur.shadow, cur.shadowA * .5 * k)); g.addColorStop(1, rgba(cur.shadow, 0));
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.14, 0, TAU); c.fill(); c.restore();
+}
+
+function drawBall(c, x, y, R, b) {
+  const g = c.createRadialGradient(x - R * .36, y - R * .42, R * .06, x - R * .1, y - R * .12, R * 1.14);
+  g.addColorStop(0, cur.ballHiCss); g.addColorStop(.52, cur.ballMidCss); g.addColorStop(1, cur.ballLoCss);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+  if (R > 6) {
+    const M = b.M, q = R * .97;
+    for (let pass = 0; pass < 2; pass++) {
+      c.fillStyle = pass ? '#fff' : cur.speckCss;
+      for (const s of b.specks) {
+        if (s.dark === !!pass) continue;
+        const pz = M[6] * s.x + M[7] * s.y + M[8] * s.z;
+        if (pz < .08) continue;
+        const px = M[0] * s.x + M[1] * s.y + M[2] * s.z, py = M[3] * s.x + M[4] * s.y + M[5] * s.z;
+        c.globalAlpha = (pass ? .4 : .11) * pz * s.a;
+        c.beginPath(); c.ellipse(x + px * q, y + py * q, s.s * R * pz, s.s * R, Math.atan2(py, px), 0, TAU); c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  c.strokeStyle = cur.rimCss; c.lineWidth = 1; c.beginPath(); c.arc(x, y, R - .5, 0, TAU); c.stroke();
+}
+
+function drawStack(c, st) {
+  const lay = layout(st), n = lay.length, R0 = lay[0].R;
+  let hop = 0;
+  if (st.hopT >= 0) hop = st.hopT < .42 ? Math.sin(st.hopT / .42 * PI) * 30 * U : Math.sin((st.hopT - .42) / .36 * PI) * 14 * U;
+  // 影子
+  if (st.disp) {
+    const h = Math.max(0, (st.y - st.disp.R * SINK) - st.disp.y);
+    const onSeat = drag && drag.st === st ? smooth(drag.liftT) : 0;
+    drawShadow(c, st.x, st.y, R0 * (1 - Math.min(.35, h / (R0 * 8))), (1 - onSeat) * (1 - Math.min(.6, h / (R0 * 5))));
+  } else drawShadow(c, st.x, st.y, R0 * (1 - hop / (R0 * 6)), 1 - hop / (R0 * 4));
+
+  const breathe = st.alive ? Math.sin(time * 1.7 + st.phase) * .011 : 0;
+  const sy = clamp(1 - st.sq * .3 + breathe, .8, 1.15), sx = clamp(1 + st.sq * .2 - breathe * .6, .9, 1.15);
+  c.save();
+  c.translate(st.x, st.y - hop);
+  c.transform(sx, 0, st.disp ? 0 : -st.wob * .05, sy, 0, 0);
+  c.translate(-st.x, -st.y);
+  for (let i = 0; i < n; i++) {
+    const L = lay[i], b = st.balls[i];
+    drawBall(c, L.x, L.y, L.R, b);
+    if (i + 1 < n) { // 上面那顆壓出來的陰影
+      const T = lay[i + 1];
+      c.save(); c.beginPath(); c.arc(L.x, L.y, L.R, 0, TAU); c.clip();
+      c.translate(T.x + T.R * .12, T.y + T.R * .86); c.scale(1, .36);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, T.R * 1.05);
+      g.addColorStop(0, rgba(cur.shadow, .42)); g.addColorStop(1, rgba(cur.shadow, 0));
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, T.R * 1.05, 0, TAU); c.fill(); c.restore();
+    }
+    for (const d of b.decos) drawDeco(c, L, d, i === n - 1 ? st : null);
+  }
+  c.restore();
+}
+
+function draw() {
+  const c = ctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.globalAlpha = 1;
+  if (night < .999) c.drawImage(bg[0], 0, 0, W, H);
+  if (night > .001) { c.globalAlpha = night; c.drawImage(bg[1], 0, 0, W, H); c.globalAlpha = 1; }
+
+  // 星星
+  if (night > .02) {
+    c.fillStyle = '#fff';
+    for (const s of starsArr) {
+      c.globalAlpha = night * (.35 + .65 * (.5 + .5 * Math.sin(time * s.sp + s.ph)));
+      c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // 炊煙
+  c.fillStyle = night > .5 ? '#b9c6ea' : '#ffffff';
+  for (const p of smoke) {
+    const t = p.life / p.max;
+    c.globalAlpha = Math.sin(Math.min(1, t * 4) * PI / 2) * (1 - t) * lerp(.42, .2, night);
+    c.beginPath(); c.arc(p.x, p.y, p.s * (1 + t * 2.4), 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+
+  // 雪痕
+  c.imageSmoothingEnabled = true;
+  c.drawImage(trailCv, 0, gTop, gw * CELL, gh * CELL);
+
+  // 雪地反光
+  c.fillStyle = '#fff';
+  for (const g of glints) {
+    const a = Math.pow(Math.max(0, Math.sin(time * g.sp + g.ph)), 10);
+    if (a < .05) continue;
+    c.globalAlpha = a * lerp(.95, .6, night);
+    star(c, g.x, g.y, (1.6 + 2.6 * a) * scaleAt(g.y));
+  }
+  c.globalAlpha = 1;
+
+  drawFlakes(c, 0);
+
+  for (const st of sorted()) drawStack(c, st);
+
+  // 可以疊上去的位置
+  if (drag && drag.cand && drag.st && stacks.includes(drag.cand)) {
+    const seat = seatPos(drag.cand, drag.st.balls[0]);
+    c.save(); c.setLineDash([5, 6]); c.lineDashOffset = -time * 18; c.lineWidth = 2;
+    c.strokeStyle = `rgba(255,255,255,${.55 + .25 * Math.sin(time * 6)})`;
+    c.beginPath(); c.arc(seat.x, seat.y, seat.R + 3, 0, TAU); c.stroke(); c.restore();
+  }
+
+  // 粒子
+  for (const p of particles) {
+    if (p.life < 0) continue;
+    const t = p.life / p.max;
+    if (p.k === 'puff') {
+      c.globalAlpha = (1 - t) * .7; c.fillStyle = cur.ballHiCss;
+      c.beginPath(); c.arc(p.x, p.y, p.s * (.6 + t * 1.2), 0, TAU); c.fill();
+    } else if (p.k === 'chunk') {
+      c.globalAlpha = 1 - t * t; c.fillStyle = cur.ballMidCss;
+      c.beginPath(); c.arc(p.x, p.y, p.s * (1 - t * .4), 0, TAU); c.fill();
+    } else if (p.k === 'spark') {
+      c.globalAlpha = Math.sin(t * PI); c.fillStyle = p.warm ? '#ffe08a' : '#ffffff';
+      star(c, p.x, p.y, p.s * (.5 + Math.sin(t * PI) * .8));
+    } else {
+      c.save(); c.globalAlpha = 1 - t * t; c.translate(p.x, p.y); c.rotate(p.rot);
+      drawDecoFree(c, p.d, 0, 0, p.R); c.restore();
+    }
+  }
+  c.globalAlpha = 1;
+
+  // 拖曳中的配件
+  if (drag && drag.type === 'deco') {
+    const d = drag;
+    if (d.target && stacks.includes(d.target.st)) {
+      const L = layout(d.target.st)[d.target.bi];
+      c.save(); c.setLineDash([4, 6]); c.lineDashOffset = -time * 16; c.lineWidth = 1.6;
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(L.x, L.y, L.R + 4, 0, TAU); c.stroke(); c.restore();
+      c.globalAlpha = .88;
+      drawDeco(c, L, { ...d.deco, ...d.place, t0: -9 });
+      c.globalAlpha = 1;
+    } else {
+      c.save(); c.translate(d.hx, d.hy); c.rotate(Math.sin(time * 9) * .05);
+      drawDecoFree(c, d.deco, 0, 0, 26 * U); c.restore();
+    }
+  }
+
+  drawFlakes(c, 1);
+}
+
+function drawFlakes(c, layer) {
+  c.fillStyle = cur.flakeCss; c.globalAlpha = layer ? .92 : .7;
+  c.beginPath();
+  for (const f of flakes) {
+    if ((f.z >= .6) !== !!layer) continue;
+    c.moveTo(f.x + f.r, f.y); c.arc(f.x, f.y, f.r, 0, TAU);
+  }
+  c.fill(); c.globalAlpha = 1;
+}
+
+/* ───────────── 版面與啟動 ───────────── */
+function resize() {
+  if (window.innerWidth === W && window.innerHeight === H) return;
+  const oW = W, oTop = PLAY_TOP, oBot = PLAY_BOTTOM;
+  const old = oW ? { snow, gw, gh, gTop, cell: CELL } : null;
+  W = window.innerWidth; H = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  U = clamp(Math.min(W, H * 1.35) / 1100, .68, 1.2);
+  HORIZON = Math.round(H * (W < H ? .36 : .42));
+  PLAY_TOP = HORIZON + 30 * U;
+  PLAY_BOTTOM = Math.max(PLAY_TOP + 40, trayEl.getBoundingClientRect().top - 12);
+  if (oW) for (const st of stacks) {
+    st.x = st.x / oW * W;
+    st.y = lerp(PLAY_TOP, PLAY_BOTTOM, clamp((st.y - oTop) / (oBot - oTop), 0, 1));
+  }
+  initTrail(); buildBackgrounds(); seedWeather();
+  if (old) { // 視窗大小改變時，把原本的雪痕搬到新的版面上
+    for (let j = 0; j < gh; j++) {
+      const oy = oTop + ((j + .5) * CELL + gTop - PLAY_TOP) / (PLAY_BOTTOM - PLAY_TOP) * (oBot - oTop);
+      const oj = Math.floor((oy - old.gTop) / old.cell);
+      if (oj < 0 || oj >= old.gh) continue;
+      for (let i = 0; i < gw; i++) {
+        const oi = Math.floor((i + .5) * CELL * oW / W / old.cell);
+        if (oi < 0 || oi >= old.gw) continue;
+        const k = oj * old.gw + oi, i2 = oi + 1 < old.gw ? 1 : 0, j2 = oj + 1 < old.gh ? old.gw : 0;
+        const v = Math.min(old.snow[k], old.snow[k + i2], old.snow[k + j2], old.snow[k + j2 + i2]); // 取鄰近最深的，細的雪痕才不會斷掉
+        if (v < 1) { snow[j * gw + i] = v; rowOn[j] = 1; trailActive = true; }
+      }
+    }
+  }
+}
+
+// 開場：雪地上已經有一顆滾到一半的雪球
+function seedStarter() {
+  const mid = t => lerp(PLAY_TOP, PLAY_BOTTOM, t);
+  const st = addStack(W * .17, mid(.44), makeBall(R_START)), b = st.balls[0];
+  carve(st.x, st.y, R_START * U * scaleAt(st.y));
+  const n = 220;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    rollTo(st, b, W * (.17 + .27 * t), mid(.44 + .2 * Math.sin(t * 3.3) + .16 * t));
+  }
+  flash = null;
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(.034, (t - last) / 1000 || .016); last = t;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+
+/* 控制鈕 */
+const root = document.documentElement;
+function setSky(n, instant) {
+  nightTo = n; if (instant) night = n;
+  root.dataset.sky = n ? 'night' : 'day';
+  $('#btnSky').setAttribute('aria-pressed', n ? 'true' : 'false');
+  document.querySelector('meta[name="theme-color"]').content = n ? '#0f1840' : '#a9cbee';
+  mixPalette();
+}
+$('#btnSky').addEventListener('click', () => { setSky(nightTo ? 0 : 1); store.set('sky', nightTo ? 'night' : 'day'); });
+const btnSound = $('#btnSound');
+btnSound.setAttribute('aria-pressed', snd.on ? 'true' : 'false');
+btnSound.addEventListener('click', () => {
+  snd.on = !snd.on; store.set('sound', snd.on ? '1' : '0');
+  btnSound.setAttribute('aria-pressed', snd.on ? 'true' : 'false');
+  if (snd.on) { audioInit(); sfx.tick(); } else if (snd.ctx) snd.rollG.gain.setTargetAtTime(0, snd.ctx.currentTime, .02);
+});
+const btnHelp = $('#btnHelp');
+function closeHelp() { if (!helpEl.hidden) { helpEl.hidden = true; btnHelp.setAttribute('aria-expanded', 'false'); hintTick = 0; } }
+btnHelp.addEventListener('click', () => {
+  if (helpEl.hidden) { helpEl.hidden = false; btnHelp.setAttribute('aria-expanded', 'true'); hintTick = 0; } else closeHelp();
+});
+const btnReset = $('#btnReset');
+let armT = 0;
+btnReset.addEventListener('click', () => {
+  if (!stacks.length) return;
+  if (!btnReset.classList.contains('armed')) {
+    btnReset.classList.add('armed');
+    clearTimeout(armT); armT = setTimeout(() => btnReset.classList.remove('armed'), 2600);
+    return;
+  }
+  clearTimeout(armT); btnReset.classList.remove('armed');
+  audioInit(); resetQ = frontFirst(); resetT = 0; focus = null;
+});
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+
+let resizeT = 0;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 80); });
+
+const saved = store.get('sky', '');
+const hour = new Date().getHours();
+setSky(saved ? (saved === 'night' ? 1 : 0) : (hour >= 18 || hour < 6 ? 1 : 0), true);
+resize();
+paintTray();
+seedStarter();
+refresh({ balls: [] });
+requestAnimationFrame(frame);
+
+// 網址加上 ?debug 時，開放給測試腳本用
+if (/[?&]debug\b/.test(location.search)) window.__snow = { stacks, autoPlace: t => autoPlace(t, newDeco(t)), setSky };
+})();
+</script>
+</body>
+</html>

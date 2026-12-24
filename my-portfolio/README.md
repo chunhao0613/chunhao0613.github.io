@@ -8,6 +8,7 @@
 | 新增文章 | `content/blog/` 加一個 `.md`，寫法見 `content/blog/README.md` |
 | 修改首頁內容、順序、選單 | `content/home.md` |
 | 看所有區塊與色彩的樣子 | 打開 `/styleguide`（內容在 `content/styleguide.md`） |
+| 修改「雪地堆雪人」小遊戲 | `public/snowman/index.html`（單一檔案，網址是 `/snowman/`） |
 
 區塊與色彩的完整寫法見 `content/README.md`。首頁區塊的元件在 `src/app/components/home/HomeBlocks.js`，
 要新增一種區塊：在那裡加元件並登記到 `BLOCKS`，再把名稱加進 `src/lib/home.js` 的 `HOME_BLOCKS`。
