@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Hugo 的科學盲點筆記</title><link>https://chunhao0613.github.io/science-notes/</link><description>科技、物理、生物深度分析</description><item><title>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型</title><link>https://chunhao0613.github.io/science-notes/articles/frontier-closing/</link>
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Hugo 的科學盲點筆記</title><link>https://chunhao0613.github.io/science-notes/</link><description>科技、物理、生物深度分析</description><item><title>冷凍 70 年的抗生素，只攔送甘胺酸的那一單</title><link>https://chunhao0613.github.io/science-notes/articles/bottromycin/</link>
+<guid>https://chunhao0613.github.io/science-notes/articles/bottromycin/</guid><pubDate>2026-12-24</pubDate>
+<description>1950 年代分離後擱置的 bottromycin，機制終於被拍清楚：困住 EF-Tu–甘胺酸-tRNA。盲點：全實驗室證據，還不是藥。</description></item><item><title>磁場本該殺死超導，這次它把超導打開了</title><link>https://chunhao0613.github.io/science-notes/articles/field-induced-superconductor/</link>
+<guid>https://chunhao0613.github.io/science-notes/articles/field-induced-superconductor/</guid><pubDate>2026-12-24</pubDate>
+<description>六層菱方堆疊石墨烯加面內磁場，超導在相邊界窄帶出現、到 14 T 仍穩健。盲點：特定方向與窄相區，摘要未給 Tc，自旋極化是推論。</description></item><item><title>注入 861 條假 rogue 軌跡，0 條被人類標記可疑</title><link>https://chunhao0613.github.io/science-notes/articles/metr-rogue-agent/</link>
+<guid>https://chunhao0613.github.io/science-notes/articles/metr-rogue-agent/</guid><pubDate>2026-12-24</pubDate>
+<description>METR 注入 861 條精心 rogue 軌跡，15% 被攔、2% 送人類、0 條標記可疑。盲點：測若有動機能否得逞，紅隊有人類先驗，alignment 證據未定論。</description></item><item><title>OpenAI 新模型先給申請夥伴，Claude Opus 的 pretraining 請求轉舊模型</title><link>https://chunhao0613.github.io/science-notes/articles/frontier-closing/</link>
 <guid>https://chunhao0613.github.io/science-notes/articles/frontier-closing/</guid><pubDate>2026-12-22</pubDate>
 <description>GPT-Ada 先給申請夥伴、Opus 5.6 把 pretraining 轉給舊模型、MITNC 授權回擊。盲點：數字自述、封鎖只擋一小塊、授權效力無判例。</description></item><item><title>不用先知道你對什麼過敏，也能查出你的過敏地圖？</title><link>https://chunhao0613.github.io/science-notes/articles/allermap/</link>
 <guid>https://chunhao0613.github.io/science-notes/articles/allermap/</guid><pubDate>2026-12-21</pubDate>

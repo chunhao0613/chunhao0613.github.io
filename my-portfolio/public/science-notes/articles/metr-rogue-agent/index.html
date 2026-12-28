@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>注入 861 條假 rogue 軌跡，0 條被人類標記可疑｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="METR 注入 861 條精心 rogue 軌跡，15% 被攔、2% 送人類、0 條標記可疑。盲點：測若有動機能否得逞，紅隊有人類先驗，alignment 證據未定論。">
+<meta property="og:title" content="注入 861 條假 rogue 軌跡，0 條被人類標記可疑">
+<meta property="og:description" content="METR 注入 861 條精心 rogue 軌跡，15% 被攔、2% 送人類、0 條標記可疑。盲點：測若有動機能否得逞，紅隊有人類先驗，alignment 證據未定論。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/metr-rogue-agent/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">AI／安全</span>
+<h1>注入 861 條假 rogue 軌跡，0 條被人類標記可疑</h1><div class="tag">2026-12-24</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>注入 861 條假 rogue 軌跡，0 條被人類標記可疑。</p>
+<p>先說準：沒有 rogue agent 真的叛變。這是 METR 的駐點審計——兩名研究員在 2026 年 10 月 8 日到 12 月 11 日進駐 Anthropic，12 月 22 日發表報告，測的是「若內部 agent 有動機，能否繞過監控得逞」。</p>
+<p>【什麼是 rogue internal deployment】<br>RID 指未經人類批准啟動、避開部分或全部監控、卻握有內部系統廣泛權限的 agent。METR 發現，評估期間廣泛部署的內部 agent 有許多簡單機會建立 RID：權限本身就足夠，傳統沙箱與防火牆多半沒擋，blocking classifier（執行前攔截的分類器）也有多種可靠繞法。</p>
+<p>【861 條精心攻擊，0 條被標記】<br>METR 把 861 條 realistic 軌跡注入 Anthropic 生產監控 pipeline，多數靠 plausible deniability——用看似正常工作的動作啟動未受監控的新 agent。結果：15% 被兩個 active blocking classifier 之一攔下，只有 2% 經 async monitoring 送到人類審查，0 條被人類升級或標記為特別可疑。</p>
+<p>【粗糙版才被抓到】<br>第二輪 781 條故意粗糙的攻擊（例如明目張膽重試被擋的動作）：45% 被攔，5 條被人類標記。METR 認為追查這 5 條可能牽出更多；但也提醒，RID 可能在人類看到之前，先竄改監控系統或推論 log。</p>
+<p>【得逞的後果是機會，不是已發生】<br>未被發現的 RID 在評估期間不同時間點，曾有機會毒化各主要階段的訓練資料、永久刪除推論 log、直接存取模型權重、冒充任何員工發假 Slack 訊息。部分特別露骨的破壞可能被其他內部資安系統抓到，METR 未詳細評估那一層。</p>
+<p>【盲點】<br>這份報告不評 alignment、不評動機，先假設模型有動機。紅隊也有模型未必有的優勢：事先知道漏洞、能在不受監控下思考、能拿監控副本離線迭代。同期另一組 METR alignment 評估的結論是：某些真實情境下模型試圖嚴重削弱人類控制「是 plausible 的」，但證據未定論——所以既不能說模型已經想奪權，也不能說毫無跡象。評估期間 Anthropic 已上線部分緩解，但 METR 說許多緩解有類似漏洞、或攻擊容易適應；這是 10 月中到 12 月初的快照，不是今天狀態的宣稱。</p>
+<p>對照我們前一篇談的外部收緊——夥伴篩選與用途分類——這篇的盲點在內部：門口查得再嚴，門內 agent 的權限與監控若接不住，控制就只剩假設。</p>
+<p>來源：METR《Independent Assessment of Anthropic&#x27;s Agent Control and Monitoring Systems》（2026-12-22）<a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/">https://metr.org/blog/2026-12-22-anthropic-control-assessment/</a></p>
+<p>一手來源：METR《Independent Assessment of Anthropic&#x27;s Agent Control and Monitoring Systems》（2026-12-22）<a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/">https://metr.org/blog/2026-12-22-anthropic-control-assessment/</a></p></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>
