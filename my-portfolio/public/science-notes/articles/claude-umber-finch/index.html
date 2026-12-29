@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>部分 Claude 帳號的電腦裡，藏了加密檢查器｜Hugo 的科學盲點筆記</title>
+<meta name="description" content="Claude Desktop 加密設備檢查 umber-finch 被逆向揭露：153 次查詢、136 欄位。官方稱反濫用測試已關閉並移除。盲點：未告知、無開關。">
+<meta property="og:title" content="部分 Claude 帳號的電腦裡，藏了加密檢查器">
+<meta property="og:description" content="Claude Desktop 加密設備檢查 umber-finch 被逆向揭露：153 次查詢、136 欄位。官方稱反濫用測試已關閉並移除。盲點：未告知、無開關。">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chunhao0613.github.io/science-notes/articles/claude-umber-finch/">
+<link rel="stylesheet" href="/science-notes/style.css">
+<link rel="alternate" type="application/rss+xml" title="Hugo 的科學盲點筆記" href="/science-notes/feed.xml">
+</head><body><header><div class="wrap"><span class="cat">AI</span>
+<h1>部分 Claude 帳號的電腦裡，藏了加密檢查器</h1><div class="tag">2026-12-29</div></div></header>
+<main><div class="wrap"><p class="back"><a href="/science-notes/">← 文章列表</a></p>
+<article><p>部分 Claude 帳號的電腦裡，藏了加密檢查器——12/27 員工說明，12/28 新版移除。</p>
+<p>Claude Desktop 安裝包裡的 umber-finch.bin（20.3155.1 版 255,597 bytes）是加密的設備檢查模組：伺服器下發 grant 與檢查清單（實機擷取到 26 項），客戶端才解密執行。LiteLoaderCC 離線實測跑出 153 次原生查詢、136 欄位報告，涵蓋硬體識別、TPM、BitLocker/Defender、代理、hosts 改寫、監聽埠、已載入模組特徵。鍵鼠只計 5 秒內次數，不讀內容。</p>
+<p>爆點收回：無證據讀聊天。Anthropic 員工 Addy Osmani 2026-12-27 確認是部分帳號的反濫用測試（抓帳號農場/轉售），已關閉；2026-12-28 的 20.3155.2 版經複核已移除該模組。</p>
+<p>盲點：未告知、公開報告未見個人開關、檢查程式加密不可檢視；受測帳號數、資料保留期、是否用於封號，公開說明未交代。離線報告是測試程序產物，不等於真實用戶實際送出的內容。</p>
+<p>來源：<a href="https://github.com/LiteLoaderCC/claude-risk-control-report">https://github.com/LiteLoaderCC/claude-risk-control-report</a></p></article></div></main>
+<footer><div class="wrap">Hugo 的科學盲點筆記・Instagram / Threads @im_hugo.613</div></footer></body></html>
